@@ -38,6 +38,25 @@ export interface TrajectoryTurn {
   };
 }
 
+/** One HITL/todo entry replayed from run_events. */
+export interface ActivityItem {
+  id: string;
+  kind: 'approval' | 'question' | 'plan' | 'elicitation';
+  phase: 'requested' | 'resolved';
+  runId: string;
+  at?: string;
+  title?: string;
+  text?: string;
+  detail?: string;
+  status?: string;
+}
+
+export interface SessionActivity {
+  items: ActivityItem[];
+  /** Last todo snapshot emitted by the agent (server-backed rehydrate). */
+  latestTodos: unknown[] | null;
+}
+
 export interface TrajectoryStep {
   stepNumber: number;
   status: 'completed' | 'failed' | 'timeout';
@@ -46,7 +65,12 @@ export interface TrajectoryStep {
   outputTokens: number;
   durationMs: number;
   thinkingContent?: string;
+  /** Compact per-model-call summary; full request snapshots remain in run events. */
+  llmAttempts?: TrajectoryLlmAttempt[];
   llmRequest?: {
+    attemptId?: string;
+    phase?: string;
+    tokenBudget?: Record<string, unknown>;
     model?: string;
     provider?: string;
     temperature?: number;
@@ -83,6 +107,10 @@ export interface TrajectoryStep {
     };
   };
   llmResponse?: {
+    attemptId?: string;
+    phase?: string;
+    outcome?: string;
+    error?: string;
     content?: string;
     toolCalls?: Array<{ id: string; name: string; arguments: string }>;
     finishReason?: string;
@@ -108,6 +136,24 @@ export interface TrajectoryStep {
     compressedCount?: number;
     summary?: string;
   };
+}
+
+export interface TrajectoryLlmAttempt {
+  attemptId?: string;
+  startedAt?: string;
+  completedAt?: string;
+  phase: string;
+  model?: string;
+  provider?: string;
+  params?: Record<string, unknown>;
+  tokenBudget?: Record<string, unknown>;
+  messageCount?: number;
+  toolCount?: number;
+  outcome?: string;
+  finishReason?: string;
+  usage?: Record<string, unknown>;
+  durationMs?: number;
+  error?: string;
 }
 
 export interface TrajectoryToolCall {
@@ -246,6 +292,128 @@ export class TrajectoryService {
       stats,
       allMessages: allMessages.map((m: any) => this.mapMessage(m)),
     };
+  }
+
+  /**
+   * Persistent HITL/todo history for the chat UI: approvals, questions,
+   * plans, elicitations and the latest todo snapshot, reconstructed from
+   * run_events so a reload never loses what the user accepted or the agent
+   * chose. `latestTodos` lets the webui rehydrate the todo dock from the
+   * server instead of localStorage.
+   */
+  async getActivity(sessionId: string, limit = 200): Promise<SessionActivity> {
+    const runs = this.agentRunRepository.findBySessionId(sessionId);
+    if (runs.length === 0) return { items: [], latestTodos: null };
+
+    const runIds = runs.map((r: any) => r.id);
+    const events = this.db
+      .select()
+      .from(runEvents)
+      .where(sql`${runEvents.runId} IN ${runIds}`)
+      .orderBy(sql`${runEvents.id} ASC`)
+      .all() as Array<{ id: number; runId: string; type: string; data: any; occurredAt?: string }>;
+
+    const items: ActivityItem[] = [];
+    const pending = new Map<string, ActivityItem>();
+    let latestTodos: unknown[] | null = null;
+
+    const requestId = (d: any): string => String(d?.requestId ?? d?.id ?? '');
+    const decisionOf = (d: any): string => {
+      const raw = String(d?.decision ?? d?.reply ?? d?.status ?? '').toLowerCase();
+      if (raw.includes('reject') || raw === 'reject') return 'rejected';
+      if (raw.includes('cancel')) return 'cancelled';
+      if (raw.includes('expire') || raw.includes('timeout')) return 'expired';
+      if (raw.includes('approve') || raw === 'once' || raw === 'always' || raw === 'accept') return 'approved';
+      return raw || 'resolved';
+    };
+
+    for (const event of events) {
+      const d = event.data ?? {};
+      const at = event.occurredAt ?? undefined;
+      const open = (kind: ActivityItem['kind'], id: string, extra: Partial<ActivityItem>): void => {
+        const item: ActivityItem = {
+          id: `${kind}:${id || event.id}`,
+          kind,
+          phase: 'requested',
+          runId: event.runId,
+          status: 'pending',
+          ...(at !== undefined ? { at } : {}),
+          ...extra,
+        };
+        items.push(item);
+        if (id) pending.set(id, item);
+      };
+      const settle = (kind: ActivityItem['kind'], id: string, decision: string, extra: Partial<ActivityItem> = {}): void => {
+        const item = pending.get(id);
+        if (item) {
+          item.phase = 'resolved';
+          item.status = decision;
+          Object.assign(item, extra);
+          return;
+        }
+        items.push({
+          id: `${kind}:${id || event.id}:resolved`,
+          kind,
+          phase: 'resolved',
+          runId: event.runId,
+          status: decision,
+          ...(at !== undefined ? { at } : {}),
+          ...extra,
+        });
+      };
+
+      switch (event.type) {
+        case 'permission.requested':
+          open('approval', requestId(d), {
+            ...(d.toolName ? { title: String(d.toolName) } : {}),
+            ...(d.reason ?? d.prompt ? { text: String(d.reason ?? d.prompt) } : {}),
+          });
+          break;
+        case 'permission.replied':
+          settle('approval', requestId(d), decisionOf(d), d.toolName ? { title: String(d.toolName) } : {});
+          break;
+        case 'question.requested':
+          open('question', requestId(d), {
+            ...(d.header ? { title: String(d.header) } : {}),
+            ...(d.question ? { text: String(d.question) } : {}),
+          });
+          break;
+        case 'question.replied':
+          settle('question', requestId(d), decisionOf(d), {
+            ...(d.answers ? { detail: JSON.stringify(d.answers).slice(0, 300) } : {}),
+          });
+          break;
+        case 'plan.requested':
+          open('plan', requestId(d), {
+            ...(d.title ? { title: String(d.title) } : {}),
+            ...(Array.isArray(d.steps) ? { text: `${d.steps.length} bước` } : {}),
+          });
+          break;
+        case 'plan.replied':
+          settle('plan', requestId(d), decisionOf(d));
+          break;
+        case 'elicitation.requested':
+          open('elicitation', requestId(d), {
+            ...(d.message ? { text: String(d.message) } : {}),
+          });
+          break;
+        case 'elicitation.replied':
+          settle('elicitation', requestId(d), decisionOf(d));
+          break;
+        case 'tool.completed': {
+          if (d.toolName === 'todowrite') {
+            const output = d.output ?? {};
+            const todos = Array.isArray(output) ? output : output.todos;
+            if (Array.isArray(todos)) latestTodos = todos;
+          }
+          break;
+        }
+        default:
+          break;
+      }
+    }
+
+    return { items: items.slice(-limit), latestTodos };
   }
 
   private getAllMessages(sessionId: string): any[] {
@@ -454,19 +622,81 @@ export class TrajectoryService {
     const thinkingCompletedEvents = runEvents.filter(e => e.type === 'thinking.completed');
     const llmRetryEvents = runEvents.filter(e => e.type === 'llm.retry');
 
+    const requestsByStep = new Map<number, TrajectoryEvent[]>();
+    llmRequestEvents.forEach((event, index) => {
+      const stepNumber = typeof event.data?.step === 'number' ? event.data.step : index;
+      const current = requestsByStep.get(stepNumber) ?? [];
+      current.push(event);
+      requestsByStep.set(stepNumber, current);
+    });
+    const responseByAttemptId = new Map<string, TrajectoryEvent>();
+    for (const event of llmResponseEvents) {
+      const attemptId = event.data?.attemptId;
+      if (typeof attemptId === 'string') responseByAttemptId.set(attemptId, event);
+    }
+    const thinkingByAttemptId = new Map<string, TrajectoryEvent>();
+    for (const event of thinkingCompletedEvents) {
+      const attemptId = event.data?.attemptId;
+      if (typeof attemptId === 'string') thinkingByAttemptId.set(attemptId, event);
+    }
+
     // Map stepNumber -> event by data.step (fallback: sequential order for first step)
     const requestByStep = new Map<number, TrajectoryEvent>();
-    llmRequestEvents.forEach((e, i) => {
+    llmRequestEvents.filter(e => e.data?.phase == null || e.data.phase === 'main').forEach((e, i) => {
       const s = typeof e.data?.step === 'number' ? e.data.step : i;
       if (!requestByStep.has(s)) requestByStep.set(s, e);
     });
     const responseByStep = new Map<number, TrajectoryEvent>();
-    llmResponseEvents.forEach((e, i) => {
+    llmResponseEvents.filter(e => e.data?.phase == null || e.data.phase === 'main').forEach((e, i) => {
       const s = typeof e.data?.step === 'number' ? e.data.step : i;
       if (!responseByStep.has(s)) responseByStep.set(s, e);
     });
 
     for (const step of steps) {
+      const attemptEvents = requestsByStep.get(step.stepNumber) ?? [];
+      if (attemptEvents.length > 0) {
+        step.llmAttempts = attemptEvents.map((event) => {
+          const data = event.data ?? {};
+          const attemptId = typeof data.attemptId === 'string' ? data.attemptId : undefined;
+          const phase = typeof data.phase === 'string' ? data.phase : 'main';
+          const responseEvent = attemptId ? responseByAttemptId.get(attemptId) : undefined;
+          const thinkingEvent = attemptId ? thinkingByAttemptId.get(attemptId) : undefined;
+          const terminalData = responseEvent?.data ?? thinkingEvent?.data ?? {};
+          const finishReason = typeof terminalData.finishReason === 'string'
+            ? terminalData.finishReason
+            : undefined;
+          const explicitOutcome = typeof terminalData.outcome === 'string'
+            ? terminalData.outcome
+            : undefined;
+          const normalizedFinish = (finishReason ?? '').toLowerCase().replace(/_/g, '-');
+          const outcome = explicitOutcome ?? (
+            normalizedFinish === 'error' || normalizedFinish.startsWith('malformed-')
+              ? 'failed'
+              : ['length', 'max-tokens', 'max-output-tokens', 'max-completion-tokens'].includes(normalizedFinish)
+                ? 'incomplete'
+                : responseEvent || thinkingEvent ? 'completed' : undefined
+          );
+          const prompt = (data.prompt ?? {}) as Record<string, unknown>;
+          return {
+            ...(attemptId ? { attemptId } : {}),
+            ...(event.occurredAt ? { startedAt: event.occurredAt } : {}),
+            ...(responseEvent?.occurredAt ? { completedAt: responseEvent.occurredAt } : {}),
+            phase,
+            model: typeof data.model === 'string' ? data.model : undefined,
+            provider: typeof data.provider === 'string' ? data.provider : undefined,
+            params: data.params as Record<string, unknown> | undefined,
+            tokenBudget: data.tokenBudget as Record<string, unknown> | undefined,
+            messageCount: (prompt.messageCount ?? data.messageCount) as number | undefined,
+            toolCount: (prompt.toolCount ?? data.toolCount) as number | undefined,
+            ...(outcome ? { outcome } : {}),
+            ...(finishReason ? { finishReason } : {}),
+            usage: terminalData.usage as Record<string, unknown> | undefined,
+            durationMs: typeof terminalData.durationMs === 'number' ? terminalData.durationMs : undefined,
+            error: typeof terminalData.error === 'string' ? terminalData.error : undefined,
+          };
+        });
+      }
+
       const requestEvent = requestByStep.get(step.stepNumber);
       if (requestEvent) {
         const d = requestEvent.data ?? {};
@@ -490,6 +720,9 @@ export class TrajectoryService {
             })
           : undefined;
         step.llmRequest = {
+          attemptId: typeof d.attemptId === 'string' ? d.attemptId : undefined,
+          phase: typeof d.phase === 'string' ? d.phase : 'main',
+          tokenBudget: d.tokenBudget as Record<string, unknown> | undefined,
           model: d.model as string | undefined,
           provider: d.provider as string | undefined,
           temperature: (params.temperature ?? d.temperature) as number | undefined,
@@ -510,6 +743,10 @@ export class TrajectoryService {
       if (responseEvent) {
         const usage = responseEvent.data?.usage as { inputTokens: number; outputTokens: number; reasoningTokens?: number; cacheReadTokens?: number; cacheWriteTokens?: number } | undefined;
         step.llmResponse = {
+          attemptId: typeof responseEvent.data?.attemptId === 'string' ? responseEvent.data.attemptId : undefined,
+          phase: typeof responseEvent.data?.phase === 'string' ? responseEvent.data.phase : 'main',
+          outcome: typeof responseEvent.data?.outcome === 'string' ? responseEvent.data.outcome : undefined,
+          error: typeof responseEvent.data?.error === 'string' ? responseEvent.data.error : undefined,
           content: responseEvent.data?.content as string | undefined,
           toolCalls: responseEvent.data?.toolCalls as Array<{ id: string; name: string; arguments: string }> | undefined,
           finishReason: responseEvent.data?.finishReason as string | undefined,

@@ -12,7 +12,7 @@ describe('image attachment service', () => {
     expect(prepareUserContentParts('hello', [])).toBeUndefined();
   });
 
-  it('builds a text part plus image_url parts', () => {
+  it('builds a text part plus SDK image parts', () => {
     const parts = prepareUserContentParts('what is this?', [
       {
         dataUrl: `data:image/png;base64,${PNG_1X1}`,
@@ -24,11 +24,9 @@ describe('image attachment service', () => {
     expect(parts).toEqual([
       { type: 'text', text: 'what is this?' },
       {
-        type: 'image_url',
-        image_url: {
-          url: `data:image/png;base64,${PNG_1X1}`,
-          detail: 'auto',
-        },
+        type: 'image',
+        image: `data:image/png;base64,${PNG_1X1}`,
+        mimeType: 'image/png',
       },
     ]);
   });

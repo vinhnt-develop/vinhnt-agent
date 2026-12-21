@@ -64,6 +64,18 @@ export class SupportedProviderItemDto {
   @Expose({ name: 'modelsEndpoint' })
   modelsEndpoint!: string;
 
+  @ApiPropertyOptional({ name: 'nativeModelsUrl', type: String, description: 'Native models URL', example: 'https://generativelanguage.googleapis.com/v1beta/models' })
+  @Expose({ name: 'nativeModelsUrl' })
+  nativeModelsUrl?: string;
+
+  @ApiPropertyOptional({ name: 'nativeChatUrl', type: String, description: 'Native chat URL override', example: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions' })
+  @Expose({ name: 'nativeChatUrl' })
+  nativeChatUrl?: string;
+
+  @ApiPropertyOptional({ name: 'authStyle', type: String, description: 'Authentication style: bearer | query | header-x-goog | header-x-api-key', example: 'bearer' })
+  @Expose({ name: 'authStyle' })
+  authStyle?: 'bearer' | 'query' | 'header-x-goog' | 'header-x-api-key';
+
   @ApiProperty({ name: 'hasApiKey', type: Boolean, description: 'Whether API key is configured', example: false })
   @Expose({ name: 'hasApiKey' })
   hasApiKey!: boolean;

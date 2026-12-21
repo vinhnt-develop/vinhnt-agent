@@ -165,7 +165,7 @@ export const DEFAULT_SETTINGS: KernelSettings = {
   maxRetries: 3,
   backoffMs: 1000,
   maxBackoffMs: 30000,
-  sandboxMode: 'host',
+  sandboxMode: 'process',
   inputGuardrailMaxLength: 0,
   guardrailBlocklist: '',
   secretRedaction: false,
@@ -181,6 +181,10 @@ export class AgentSettingsService {
   /** Env-seeded defaults — saved kernel-settings.json overrides these (P4.6). */
   private readonly defaults: KernelSettings;
   private settings: KernelSettings;
+  /** mtime of the last content this process read/wrote (lazy reload guard). */
+  private lastLoadedMtimeMs = 0;
+  /** Throttle statSync on the hot getSettings() path. */
+  private lastMtimeCheckMs = 0;
 
   constructor(
     private readonly configService: ConfigService,
@@ -239,11 +243,15 @@ export class AgentSettingsService {
       if (fs.existsSync(this.settingsPath)) {
         const data = fs.readFileSync(this.settingsPath, 'utf-8');
         const saved = JSON.parse(data);
-        this.settings = { ...this.defaults, ...saved };
+        // Validate EVERY field on load: a hand-edited JSON used to reach the
+        // SDK with NaN/negative/absurd values (maxSteps: 0, stepTimeout: 500).
+        this.settings = AgentSettingsService.sanitizeScFields(
+          { ...this.defaults, ...saved },
+          this.logger,
+          this.settingsPath,
+        );
         this.settings.compactionThreshold = AgentSettingsService.normalizeThreshold(this.settings.compactionThreshold);
-        // SC1: old JSON files predate the 6 SC fields — the spread fills them
-        // from defaults; a corrupt/partial file gets sanitized here.
-        AgentSettingsService.sanitizeScFields(this.settings, this.logger, this.settingsPath);
+        this.lastLoadedMtimeMs = fs.statSync(this.settingsPath).mtimeMs;
         this.logger.log(`Loaded kernel settings from ${this.settingsPath}`);
         this.syncStore();
       } else {
@@ -263,6 +271,8 @@ export class AgentSettingsService {
         fs.mkdirSync(dir, { recursive: true });
       }
       fs.writeFileSync(this.settingsPath, JSON.stringify(this.settings, null, 2), 'utf-8');
+      // Our own write must not look like an external edit to the watcher.
+      this.lastLoadedMtimeMs = fs.statSync(this.settingsPath).mtimeMs;
     } catch (error) {
       this.logger.error('Failed to save kernel settings', error);
     }
@@ -366,6 +376,36 @@ export class AgentSettingsService {
    * can wrap a spread literal). Invalid values fall back to the literal
    * default; optionally warns so bad env/corrupt JSON is visible.
    */
+  /**
+   * Load-time validation for every field not covered by the special cases
+   * below. Values outside the range fall back to the (already sanitized)
+   * default instead of reaching the SDK as NaN/negative/absurd numbers.
+   */
+  private static readonly NUMBER_RANGES: Partial<
+    Record<keyof KernelSettings, { min: number; max?: number }>
+  > = {
+    temperature: { min: 0, max: 2 },
+    topP: { min: 0, max: 1 },
+    maxTokens: { min: 1 },
+    frequencyPenalty: { min: -2, max: 2 },
+    presencePenalty: { min: -2, max: 2 },
+    maxSteps: { min: 1, max: 1000 },
+    thinkingBudget: { min: 0 },
+    stepTimeout: { min: 1000 },
+    contextLimit: { min: 0 },
+    maxContextTokens: { min: 0 },
+    maxToolCallsPerStep: { min: 1 },
+    maxConcurrentToolCalls: { min: 1 },
+    maxSelfCorrectAttempts: { min: 0, max: 10 },
+    doomLoopThreshold: { min: 1 },
+    maxSubAgentDepth: { min: 0, max: 10 },
+    historyLimit: { min: 0 },
+    maxRetries: { min: 0, max: 10 },
+    backoffMs: { min: 0 },
+    maxBackoffMs: { min: 0 },
+    inputGuardrailMaxLength: { min: 0 },
+  };
+
   private static sanitizeScFields<T extends KernelSettings>(s: T, logger?: Logger, source?: string): T {
     const warn = (field: string) => logger?.warn(`Invalid ${field}${source ? ` (${source})` : ''} — using default`);
     if (typeof s.autoApproval !== 'boolean') {
@@ -444,6 +484,57 @@ export class AgentSettingsService {
         warn('otlpEndpoint');
       }
     }
+
+    // Generic pass for the remaining fields (types + numeric ranges).
+    const record = s as unknown as Record<string, unknown>;
+    const defaults = DEFAULT_SETTINGS as unknown as Record<string, unknown>;
+    for (const [field, range] of Object.entries(AgentSettingsService.NUMBER_RANGES)) {
+      const value = record[field];
+      if (
+        typeof value !== 'number' ||
+        !Number.isFinite(value) ||
+        value < range.min ||
+        (range.max !== undefined && value > range.max)
+      ) {
+        record[field] = defaults[field];
+        warn(field);
+      }
+    }
+    for (const field of ['parallelToolCalls', 'selfCorrectOnFailure', 'secretRedaction'] as const) {
+      if (typeof s[field] !== 'boolean') {
+        s[field] = DEFAULT_SETTINGS[field];
+        warn(field);
+      }
+    }
+    for (const field of ['guardrailBlocklist', 'systemPrompt'] as const) {
+      if (typeof s[field] !== 'string') {
+        s[field] = DEFAULT_SETTINGS[field];
+        warn(field);
+      }
+    }
+    if (!Array.isArray(s.failoverModels)) {
+      s.failoverModels = DEFAULT_SETTINGS.failoverModels;
+      warn('failoverModels');
+    } else {
+      const cleaned = s.failoverModels
+        .filter((m): m is string => typeof m === 'string')
+        .map((m) => m.trim())
+        .filter(Boolean);
+      if (cleaned.length !== s.failoverModels.length) warn('failoverModels');
+      s.failoverModels = cleaned;
+    }
+    if (!['auto', 'none', 'required'].includes(s.toolChoice)) {
+      s.toolChoice = DEFAULT_SETTINGS.toolChoice;
+      warn('toolChoice');
+    }
+    if (!['host', 'process', 'container'].includes(s.sandboxMode)) {
+      s.sandboxMode = DEFAULT_SETTINGS.sandboxMode;
+      warn('sandboxMode');
+    }
+    if (s.maxBackoffMs < s.backoffMs) {
+      s.maxBackoffMs = s.backoffMs;
+      warn('maxBackoffMs');
+    }
     return s;
   }
 
@@ -461,7 +552,28 @@ export class AgentSettingsService {
   }
 
   getSettings(): KernelSettings {
+    this.reloadIfFileChanged();
     return { ...this.settings, compactionThreshold: AgentSettingsService.normalizeThreshold(this.settings.compactionThreshold) };
+  }
+
+  /**
+   * Lazy reload: a hand-edited `kernel-settings.json` used to require a restart
+   * (SET-01). Checked at most once per second; the full validation path runs
+   * on reload and our own writes update `lastLoadedMtimeMs` first.
+   */
+  private reloadIfFileChanged(): void {
+    const now = Date.now();
+    if (now - this.lastMtimeCheckMs < 1000) return;
+    this.lastMtimeCheckMs = now;
+    try {
+      if (!fs.existsSync(this.settingsPath)) return;
+      const mtime = fs.statSync(this.settingsPath).mtimeMs;
+      if (mtime <= this.lastLoadedMtimeMs) return;
+      this.logger.log(`kernel-settings.json changed on disk (mtime ${mtime}) — reloading`);
+      this.loadSettings();
+    } catch (error) {
+      this.logger.warn('Failed to check kernel settings mtime', error);
+    }
   }
 
   /** VNT-323: safe ops snapshot for Settings → System (no secret values). */
@@ -497,7 +609,9 @@ export class AgentSettingsService {
     // existing settings on a partial update.
     const next: Partial<KernelSettings> = {};
     for (const [key, value] of Object.entries(partial)) {
-      if (value !== undefined) {
+      // `null` is not a valid setting: @IsOptional() lets it through the DTO
+      // and it used to be written into kernel-settings.json.
+      if (value !== undefined && value !== null) {
         (next as Record<string, unknown>)[key] = value;
       }
     }

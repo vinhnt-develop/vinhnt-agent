@@ -226,6 +226,21 @@ export class SessionController {
     );
   }
 
+  @Get(':id/activity')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Get persistent HITL/todo activity for a session',
+  })
+  @ApiParam({ name: 'id', type: 'string' })
+  async getActivity(@Param('id') id: string) {
+    const activity = await this.trajectoryService.getActivity(id);
+    return {
+      status: 'success',
+      message: 'Session activity retrieved successfully.',
+      data: activity,
+    };
+  }
+
   @Get(':id/trajectory')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({

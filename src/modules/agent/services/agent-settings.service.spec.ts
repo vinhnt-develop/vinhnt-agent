@@ -1,4 +1,4 @@
-import { AgentSettingsService } from './agent-settings.service';
+import { AgentSettingsService, DEFAULT_SETTINGS } from './agent-settings.service';
 import { AgentService } from './agent.service';
 import { KernelSettingsStore } from '@/shared/kernel-settings.store';
 import { ValidationPipe } from '@nestjs/common';
@@ -571,6 +571,98 @@ describe('P4.6 env-seeded defaults', () => {
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
+  });
+
+  it('sanitizes invalid saved values instead of passing them to the kernel', () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-settings-invalid-'));
+    try {
+      fs.writeFileSync(
+        path.join(tmpDir, 'kernel-settings.json'),
+        JSON.stringify({
+          maxSteps: 0,
+          stepTimeout: 500,
+          temperature: 99,
+          parallelToolCalls: 'yes',
+          toolChoice: 'bogus',
+          sandboxMode: 'bogus',
+          failoverModels: [' a ', 3],
+          maxContextTokens: -1,
+        }),
+        'utf-8',
+      );
+      const configService = {
+        get: (key: string, fallback?: unknown) =>
+          key === 'CONFIG_DIR' ? tmpDir : fallback,
+      };
+      const svc = new AgentSettingsService(
+        configService as unknown as ConstructorParameters<typeof AgentSettingsService>[0],
+        new KernelSettingsStore(),
+      );
+      const s = svc.getSettings();
+      expect(s.maxSteps).toBe(30);
+      expect(s.stepTimeout).toBe(120000);
+      expect(s.temperature).toBe(0.7);
+      expect(s.parallelToolCalls).toBe(true);
+      expect(s.toolChoice).toBe('auto');
+      expect(s.sandboxMode).toBe('process');
+      expect(s.failoverModels).toEqual(['a']);
+      expect(s.maxContextTokens).toBe(128000);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it('reloads kernel-settings.json when it changes on disk (lazy watcher)', () => {
+    const { svc, tmpDir } = makeRealService({});
+    try {
+      expect(svc.getSettings().temperature).toBe(0.7);
+      const file = path.join(tmpDir, 'kernel-settings.json');
+      fs.writeFileSync(file, JSON.stringify({ temperature: 0.3 }), 'utf-8');
+      // Ensure a strictly newer mtime and bypass the 1s throttle.
+      fs.utimesSync(file, new Date(), new Date(Date.now() + 5000));
+      (svc as unknown as { lastMtimeCheckMs: number }).lastMtimeCheckMs = 0;
+      expect(svc.getSettings().temperature).toBe(0.3);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it('validates ALL 40 fields: every wrong-typed saved value falls back to its default', () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-settings-all-invalid-'));
+    const invalidFor = (value: unknown): unknown => {
+      if (typeof value === 'number') return 'not-a-number';
+      if (typeof value === 'boolean') return 'not-a-boolean';
+      if (Array.isArray(value)) return 'not-an-array';
+      if (value !== null && typeof value === 'object') return 'not-an-object';
+      return 123; // strings
+    };
+    try {
+      const raw: Record<string, unknown> = {};
+      for (const [key, value] of Object.entries(DEFAULT_SETTINGS)) raw[key] = invalidFor(value);
+      fs.writeFileSync(path.join(tmpDir, 'kernel-settings.json'), JSON.stringify(raw), 'utf-8');
+
+      const configService = {
+        get: (key: string, fallback?: unknown) => (key === 'CONFIG_DIR' ? tmpDir : fallback),
+      };
+      const svc = new AgentSettingsService(
+        configService as unknown as ConstructorParameters<typeof AgentSettingsService>[0],
+        new KernelSettingsStore(),
+      );
+      const s = svc.getSettings() as unknown as Record<string, unknown>;
+      const defaults = DEFAULT_SETTINGS as unknown as Record<string, unknown>;
+      const wrong = Object.keys(defaults).filter(
+        (key) => JSON.stringify(s[key]) !== JSON.stringify(defaults[key]),
+      );
+      expect(wrong).toEqual([]);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it('ignores null values from the DTO instead of writing them', () => {
+    const svc = makeService();
+    const out = svc.updateSettings({ maxSteps: null as unknown as number });
+    expect(out.maxSteps).toBe(30);
   });
 
   it('resetSettings falls back to env-seeded defaults (not literals)', () => {

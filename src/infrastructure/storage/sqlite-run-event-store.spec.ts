@@ -69,6 +69,18 @@ describe('SqliteRunEventStore sequence allocation', () => {
     expect([...sequences].sort((a, b) => a - b)).toEqual(Array.from({ length: 50 }, (_, i) => i));
   });
 
+  it('ignores SDK placeholder sequence 0 and allocates monotonically for appendWithSequence', async () => {
+    const { store } = makeStore();
+
+    const first = await store.appendWithSequence(makeEvent('run_placeholder', 'e0', 0));
+    const second = await store.appendWithSequence(makeEvent('run_placeholder', 'e1', 0));
+    const third = await store.appendWithSequence(makeEvent('run_placeholder', 'e2', 0));
+
+    expect([first, second, third]).toEqual([0, 1, 2]);
+    expect((await store.list('run_placeholder')).map((event) => event.sequence)).toEqual([0, 1, 2]);
+    expect(await store.list('run_placeholder', 0)).toHaveLength(2);
+  });
+
   it('keeps sequences independent per aggregate', async () => {
     const { store } = makeStore();
 

@@ -93,7 +93,11 @@ jest.mock('@vinhnt-sdk/guard', () => ({
   })),
 }));
 
-jest.mock('@vinhnt-sdk/plugin', () => ({
+jest.mock('@vinhnt-sdk/core', () => ({
+  PlanStore: jest.fn().mockImplementation(() => ({ get: jest.fn(), set: jest.fn() })),
+  createUpdatePlanTool: jest.fn().mockReturnValue({ id: 'update_plan' }),
+  createGetPlanTool: jest.fn().mockReturnValue({ id: 'get_plan' }),
+  // Merged from @vinhnt-sdk/plugin.
   InMemoryPluginRegistry: jest.fn().mockImplementation(() => ({
     register: jest.fn(),
     unregister: jest.fn(),

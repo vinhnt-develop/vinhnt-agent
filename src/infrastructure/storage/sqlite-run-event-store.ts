@@ -205,8 +205,11 @@ export class SqliteRunEventStore implements RunEventStore {
       this.notify(event);
       return this.getNextSequence(event.runId);
     }
-    const explicit = typeof event.sequence === 'number' ? event.sequence : undefined;
-    const sequence = this.allocateAndInsert(event, explicit);
+    // This method is the store-side sequence allocator. SDK callers may pass
+    // sequence: 0 as a placeholder, so never trust that field here: doing so
+    // makes every normal event in a run share sequence 0 and breaks replay
+    // cursors (`list(afterSequence)`).
+    const sequence = this.allocateAndInsert(event);
     this.notify({ ...event, sequence });
     return sequence;
   }

@@ -22,7 +22,6 @@ export class SessionApprovalStore extends InMemoryApprovalStore {
   private readonly settled = new Set<string>();
   private readonly persisted = new Map<string, ApprovalRequest>();
   private readonly decisions = new Map<string, ApprovalResult>();
-
   constructor(private readonly hitlRepository?: HitlRequestRepository) {
     super();
   }

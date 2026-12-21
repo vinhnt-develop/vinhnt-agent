@@ -243,6 +243,22 @@ export class AgentController {
     };
   }
 
+  @Post('compact')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Force context compaction on the next run of a session' })
+  async compact(
+    @Body() body: { sessionId?: string },
+  ): Promise<ApiResponse<{ queued: boolean }>> {
+    if (!body?.sessionId) {
+      throw new BadRequestException('sessionId is required');
+    }
+    return {
+      status: 'success',
+      message: 'Compaction queued for the next run.',
+      data: this.agentService.requestCompaction(body.sessionId),
+    };
+  }
+
   @Post('cancel')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Cancel an active agent run by runId or sessionId' })

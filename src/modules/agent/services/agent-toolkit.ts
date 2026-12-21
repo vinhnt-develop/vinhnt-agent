@@ -54,7 +54,7 @@ import {
   definePlugin,
   type Plugin,
   type PluginRegistry,
-} from '@vinhnt-sdk/plugin';
+} from '@vinhnt-sdk/core';
 import {
   McpClient,
   discoverMcpTools,
@@ -181,11 +181,28 @@ export class AgentToolkit implements OnModuleInit, OnModuleDestroy {
     await this.shutdown();
   }
 
+  /** Bumped whenever the active custom-tool set changes (kernel cache key). */
+  private toolsRevision = 0;
+  private customToolsSignature = "";
+
+  /** Monotonic revision consumed by AgentService's kernel cache key. */
+  getToolsRevision(): number {
+    return this.toolsRevision;
+  }
+
   /** Load active custom tools from JsonConfigStore into the registry. */
   async loadCustomToolsFromStore(): Promise<void> {
     this.customToolsConfig?.reload();
     const all = this.customToolsConfig?.findAll() ?? [];
     const tools = all.filter((t) => t.isActive);
+    // Skip unchanged reloads: incrementing the revision on every call would
+    // make the kernel cache key change forever and never hit.
+    const signature = JSON.stringify(
+      tools.map((t) => [t.id, t.name, t.description, t.handlerType, t.handlerConfig, t.inputSchema, t.timeoutMs, t.updatedAt]),
+    );
+    if (signature === this.customToolsSignature) return;
+    this.customToolsSignature = signature;
+    this.toolsRevision++;
     const activeIds = new Set(tools.map((t) => `custom_${t.id}`));
     for (const t of this.toolRegistry.list()) {
       if (t.id.startsWith('custom_') && !activeIds.has(t.id)) {

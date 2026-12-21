@@ -2,6 +2,8 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { Logger } from '@nestjs/common';
 import type { McpGovernanceConfig } from '@vinhnt-sdk/mcp';
+import type { ModelCapabilities } from '@vinhnt-sdk/schema';
+import type { RetryOptions } from '@vinhnt-sdk/provider-openai-compatible';
 
 export interface ProviderJsonConfig {
   id: string;
@@ -9,6 +11,14 @@ export interface ProviderJsonConfig {
   name: string;
   apiKey: string | null;
   baseUrl: string | null;
+  defaultModel: string | null;
+  contextLimit: number | null;
+  capabilities: ModelCapabilities | null;
+  headers: Record<string, string> | null;
+  timeoutMs: number | null;
+  retry: RetryOptions | null;
+  authStyle: 'bearer' | 'query' | 'header-x-goog' | 'header-x-api-key' | null;
+  nativeChatUrl: string | null;
   configs: Record<string, unknown>;
   pricing: Record<string, unknown>;
   isActive: boolean;

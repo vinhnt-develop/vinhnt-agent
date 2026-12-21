@@ -248,6 +248,13 @@ export class AgentRunRepository {
               SELECT 1 FROM run_events re
               WHERE re.run_id = ${agentRuns.id}
                 AND re.occurred_at >= ${threshold}
+            )
+            -- A run blocked on human input is not stale: killing it drops the
+            -- pending question/approval the user is about to answer.
+            AND NOT EXISTS (
+              SELECT 1 FROM hitl_requests hr
+              WHERE hr.run_id = ${agentRuns.id}
+                AND hr.status = 'pending'
             )`
       )
       .run();

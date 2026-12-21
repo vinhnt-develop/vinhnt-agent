@@ -152,6 +152,68 @@ export class TrajectoryToolCallDto {
   metadata?: Record<string, unknown>;
 }
 
+export class TrajectoryLlmAttemptDto {
+  @ApiPropertyOptional({ name: 'startedAt', type: String, description: 'Model request start time (ISO 8601)' })
+  @Expose({ name: 'startedAt' })
+  startedAt?: string;
+
+  @ApiPropertyOptional({ name: 'completedAt', type: String, description: 'Model response time (ISO 8601)' })
+  @Expose({ name: 'completedAt' })
+  completedAt?: string;
+
+  @ApiPropertyOptional({ name: 'attemptId', type: String })
+  @Expose({ name: 'attemptId' })
+  attemptId?: string;
+
+  @ApiProperty({ name: 'phase', type: String, example: 'main' })
+  @Expose({ name: 'phase' })
+  phase!: string;
+
+  @ApiPropertyOptional({ name: 'model', type: String })
+  @Expose({ name: 'model' })
+  model?: string;
+
+  @ApiPropertyOptional({ name: 'provider', type: String })
+  @Expose({ name: 'provider' })
+  provider?: string;
+
+  @ApiPropertyOptional({ name: 'params', type: Object, additionalProperties: true })
+  @Expose({ name: 'params' })
+  params?: Record<string, unknown>;
+
+  @ApiPropertyOptional({ name: 'tokenBudget', type: Object, additionalProperties: true })
+  @Expose({ name: 'tokenBudget' })
+  tokenBudget?: Record<string, unknown>;
+
+  @ApiPropertyOptional({ name: 'messageCount', type: Number })
+  @Expose({ name: 'messageCount' })
+  messageCount?: number;
+
+  @ApiPropertyOptional({ name: 'toolCount', type: Number })
+  @Expose({ name: 'toolCount' })
+  toolCount?: number;
+
+  @ApiPropertyOptional({ name: 'outcome', type: String })
+  @Expose({ name: 'outcome' })
+  outcome?: string;
+
+  @ApiPropertyOptional({ name: 'finishReason', type: String })
+  @Expose({ name: 'finishReason' })
+  finishReason?: string;
+
+  @ApiPropertyOptional({ name: 'usage', type: Object, additionalProperties: true })
+  @Expose({ name: 'usage' })
+  usage?: Record<string, unknown>;
+
+  @ApiPropertyOptional({ name: 'durationMs', type: Number })
+  @Expose({ name: 'durationMs' })
+  durationMs?: number;
+
+  @ApiPropertyOptional({ name: 'error', type: String })
+  @Expose({ name: 'error' })
+  error?: string;
+}
+
 export class TrajectoryStepDto {
   @ApiProperty({ name: 'stepNumber', type: Number, description: 'Step number', example: 0 })
   @Expose({ name: 'stepNumber' })
@@ -182,6 +244,11 @@ export class TrajectoryStepDto {
   @Expose({ name: 'thinkingContent' })
   thinkingContent?: string;
 
+  @ApiPropertyOptional({ name: 'llmAttempts', type: () => [TrajectoryLlmAttemptDto], description: 'Compact summaries for each model call; full request snapshots remain in events' })
+  @Expose({ name: 'llmAttempts' })
+  @Type(() => TrajectoryLlmAttemptDto)
+  llmAttempts?: TrajectoryLlmAttemptDto[];
+
   @ApiPropertyOptional({ name: 'llmRetry', type: Object, description: 'LLM retry info (attempt, delay, reason)' })
   @Expose({ name: 'llmRetry' })
   llmRetry?: { attempt?: number; delayMs?: number; reason?: string };
@@ -194,6 +261,9 @@ export class TrajectoryStepDto {
   @Expose({ name: 'llmRequest' })
   /** Flat view of `llm.request` for the trajectory API (unwrapped from nested event shape). */
   llmRequest?: {
+    attemptId?: string;
+    phase?: string;
+    tokenBudget?: Record<string, unknown>;
     model?: string;
     provider?: string;
     temperature?: number;
@@ -234,6 +304,10 @@ export class TrajectoryStepDto {
   @ApiPropertyOptional({ name: 'llmResponse', type: Object, description: 'LLM response details including content, tool calls, usage' })
   @Expose({ name: 'llmResponse' })
   llmResponse?: {
+    attemptId?: string;
+    phase?: string;
+    outcome?: string;
+    error?: string;
     content?: string;
     toolCalls?: Array<{ id: string; name: string; arguments: string }>;
     finishReason?: string;

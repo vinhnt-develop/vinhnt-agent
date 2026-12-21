@@ -203,6 +203,8 @@ export class AgentRunTrackingService implements OnApplicationBootstrap {
     model?: string;
     provider?: string;
     triggerType?: string;
+    /** Extra audit data (e.g. the sanitized settings snapshot for the run). */
+    metadata?: Record<string, unknown>;
   }): void {
     try {
       this.dismissInterruptedRuns(data.sessionId);
@@ -217,6 +219,7 @@ export class AgentRunTrackingService implements OnApplicationBootstrap {
         triggerType: data.triggerType || 'http',
         model: data.model,
         provider: data.provider,
+        ...(data.metadata !== undefined ? { metadata: data.metadata } : {}),
         startedAt: new Date().toISOString(),
       });
       this.logger.debug(`Agent run started: ${data.runId}`);
@@ -514,6 +517,9 @@ export class AgentRunTrackingService implements OnApplicationBootstrap {
       errorMessage: data.errorMessage,
       stopReason,
       metadata: {
+        // Merge with what startRun persisted (the settings snapshot):
+        // completion used to overwrite the column with model/provider only.
+        ...this.readRunMetadata(data.runId),
         ...data.metadata,
         ...(model ? { model } : {}),
         ...(provider ? { provider } : {}),
@@ -523,6 +529,18 @@ export class AgentRunTrackingService implements OnApplicationBootstrap {
     };
     this.completeRun(payload);
     return payload;
+  }
+
+  /** Persisted metadata of a run, tolerating text-JSON or object columns. */
+  private readRunMetadata(runId: string): Record<string, unknown> {
+    try {
+      const raw = this.agentRunRepository.findById(runId)?.metadata;
+      if (!raw) return {};
+      if (typeof raw === 'string') return JSON.parse(raw) as Record<string, unknown>;
+      return raw as Record<string, unknown>;
+    } catch {
+      return {};
+    }
   }
 
   /** Tool invocations observed so far for a run (undefined if unknown). */

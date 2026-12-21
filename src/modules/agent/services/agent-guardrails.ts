@@ -3,7 +3,7 @@ import {
   maxLengthGuardrail,
   secretDetectionGuardrail,
   type Guardrail,
-} from '@vinhnt-sdk/guardrails';
+} from '@vinhnt-sdk/guard';
 import { defaultSecretRedactor } from '@vinhnt-sdk/guard';
 import type { KernelSettings } from './agent-settings.service';
 

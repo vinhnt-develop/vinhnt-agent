@@ -447,7 +447,24 @@ export class AgentGateway
           (completed as any)?.error ||
           (completed as any)?.output ||
           'Agent run failed';
-        const errorMsg = extractActualErrorMessage(rawError);
+        let errorMsg = extractActualErrorMessage(rawError);
+
+        // Surface structured SDK error fields (status / code / cause) so an
+        // upstream HTTP 400 from the provider can be diagnosed without
+        // relying on the UI error banner alone.
+        if (rawError && typeof rawError === 'object' && 'status' in rawError) {
+          this.logger.debug(
+            `[run.error] runId=${runId} session=${data.sessionId} status=${(rawError as any).status} code=${(rawError as any).code} retryable=${(rawError as any).retryable} rawBody=${JSON.stringify((rawError as any).rawBody)}`,
+          );
+          // Append the provider's raw error body (redacted) so the UI shows
+          // exactly which field Google rejected instead of a generic 400.
+          const rawBody = (rawError as any).rawBody;
+          if (rawBody !== undefined && rawBody !== null) {
+            const preview = JSON.stringify(rawBody);
+            const trimmed = preview.length > 400 ? preview.slice(0, 400) + '...' : preview;
+            errorMsg += ` | upstream body: ${trimmed}`;
+          }
+        }
 
         this.logger.error(
           `Run FAILED | runId=${runId} session=${data.sessionId} duration=${durationMs}ms events=${eventCount} tools=${this.trackingService.getToolCallsCount(runId) ?? 0} error=${errorMsg}`,

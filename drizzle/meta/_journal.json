@@ -99,6 +99,13 @@
       "when": 1793400000000,
       "tag": "0013_add_sessions_parent_id_index",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1795856139627,
+      "tag": "0014_repair_run_event_sequences",
+      "breakpoints": true
     }
   ]
 }

@@ -53,18 +53,6 @@ export class ProviderConfigController {
     return `Missing API key for provider ${definition.name}: add it in Settings -> Providers.`;
   }
 
-  private async extractUpstreamError(response: Response): Promise<string | null> {
-    try {
-      const body: unknown = await response.json();
-      const err = (body as { error?: unknown })?.error;
-      const detail =
-        typeof err === 'string' ? err : typeof (err as { message?: unknown })?.message === 'string' ? (err as { message: string }).message : (body as { message?: unknown })?.message;
-      return typeof detail === 'string' && detail.length > 0 ? detail.slice(0, 300) : null;
-    } catch {
-      return null;
-    }
-  }
-
   @Get('supported')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Get all supported providers' })
@@ -91,7 +79,6 @@ export class ProviderConfigController {
       if (!definition) continue;
 
       const url = config.baseUrl || definition.defaultBaseUrl;
-      const modelsUrl = definition.nativeModelsUrl || `${url}${definition.modelsEndpoint}`;
 
       try {
         if (definition.requiresApiKey && !config.hasApiKey) {
@@ -106,41 +93,26 @@ export class ProviderConfigController {
           continue;
         }
 
-        const headers: Record<string, string> = {};
-        if (config.apiKey && config.provider !== 'google') {
-          headers['Authorization'] = `Bearer ${config.apiKey}`;
-        }
+        const { models, error } = await this.providerConfigService.fetchModels(
+          config.provider,
+          url,
+          config.apiKey ?? undefined,
+          config.authStyle ?? undefined,
+        );
 
-        const fetchUrl = config.provider === 'google' && config.apiKey
-          ? `${modelsUrl}?key=${config.apiKey}`
-          : modelsUrl;
-
-        const response = await fetch(fetchUrl, {
-          method: 'GET',
-          headers,
-          signal: AbortSignal.timeout(10_000),
-        });
-        if (!response.ok) {
-          const detail = await this.extractUpstreamError(response);
-          results.push({
-            provider: config.provider,
-            providerName: definition.name,
-            configured: true,
-            isActive: config.isActive,
-            models: [],
-            error: `Failed to fetch models: ${response.status}${detail ? ` — ${detail}` : ''}`,
-          });
-          continue;
-        }
-
-        const data = await response.json();
-        const models = this.parseModels(config.provider, data);
         results.push({
           provider: config.provider,
           providerName: definition.name,
           configured: true,
           isActive: config.isActive,
-          models,
+          models: models.map((m) => ({
+            id: m.id,
+            name: m.name ?? m.id,
+            contextWindow: m.contextWindow,
+            maxOutputTokens: m.maxOutputTokens,
+            capabilities: m.capabilities,
+          })),
+          error,
         });
       } catch (error) {
         results.push({
@@ -174,8 +146,6 @@ export class ProviderConfigController {
     }
 
     const url = baseUrl || definition.defaultBaseUrl;
-    const modelsUrl = definition.nativeModelsUrl
-      || `${url}${definition.modelsEndpoint}`;
 
     try {
       const headerKey = apiKey ? resolveApiKeyRef(apiKey) : null;
@@ -187,58 +157,26 @@ export class ProviderConfigController {
         return formatResponse.array(ProviderModelDto, [], this.missingApiKeyMessage(definition, ref));
       }
 
-      const headers: Record<string, string> = {};
-      if (effectiveKey && provider !== 'google') {
-        headers['Authorization'] = `Bearer ${effectiveKey}`;
+      const { models, error } = await this.providerConfigService.fetchModels(provider, url, effectiveKey ?? undefined, definition.authStyle);
+
+      if (error) {
+        return formatResponse.array(ProviderModelDto, [], error);
       }
 
-      const fetchUrl = provider === 'google' && effectiveKey
-        ? `${modelsUrl}?key=${effectiveKey}`
-        : modelsUrl;
-
-      const response = await fetch(fetchUrl, { method: 'GET', headers });
-      if (!response.ok) {
-        const detail = await this.extractUpstreamError(response);
-        return formatResponse.array(
-          ProviderModelDto,
-          [],
-          `Failed to fetch models: ${response.status}${detail ? ` — ${detail}` : ''}`,
-        );
-      }
-
-      const data = await response.json();
-      const models = this.parseModels(provider, data);
-      return formatResponse.array(ProviderModelDto, models, 'Models retrieved successfully.');
+      return formatResponse.array(
+        ProviderModelDto,
+        models.map((m) => ({
+          id: m.id,
+          name: m.name ?? m.id,
+          contextWindow: m.contextWindow,
+          maxOutputTokens: m.maxOutputTokens,
+          capabilities: m.capabilities,
+        })),
+        'Models retrieved successfully.',
+      );
     } catch (error) {
       return formatResponse.array(ProviderModelDto, [], `Failed to fetch models: ${error}`);
     }
-  }
-
-  private parseModels(provider: string, data: any): any[] {
-    if (provider === 'google') {
-      const models = data.models || [];
-      return models
-        .filter((m: any) => m?.name)
-        .map((m: any) => ({
-          id: m.name.replace('models/', ''),
-          name: m.displayName || m.name,
-          contextWindow: m.inputTokenLimit,
-          maxOutputTokens: m.outputTokenLimit,
-          capabilities: {
-            thinking: m.thinking ?? false,
-            streaming: true,
-          },
-        }));
-    }
-
-    // OpenAI-compatible format
-    const models = data.data || data.models || [];
-    return models.map((m: any) => ({
-      id: m.id,
-      name: m.name || m.id,
-      contextWindow: m.context_window || m.context_length,
-      maxOutputTokens: m.max_output_tokens || m.max_tokens,
-    }));
   }
 
   @Get()

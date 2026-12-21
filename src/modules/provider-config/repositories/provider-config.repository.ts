@@ -6,6 +6,8 @@ import {
   type ProviderJsonConfig,
 } from '@/infrastructure/config/json-config-store';
 import { PROVIDERS_CONFIG } from '@/infrastructure/config/config.module';
+import type { ModelCapabilities } from '@vinhnt-sdk/schema';
+import type { RetryOptions } from '@vinhnt-sdk/provider-openai-compatible';
 
 export type ProviderConfigWithApiKey = ProviderJsonConfig & {
   hasApiKey: boolean;
@@ -61,6 +63,14 @@ export class ProviderConfigRepository {
     name: string;
     apiKey?: string;
     baseUrl?: string;
+    defaultModel?: string;
+    contextLimit?: number;
+    capabilities?: ModelCapabilities;
+    headers?: Record<string, string>;
+    timeoutMs?: number;
+    retry?: number;
+    authStyle?: 'bearer' | 'query' | 'header-x-goog' | 'header-x-api-key';
+    nativeChatUrl?: string;
     configs?: Record<string, unknown>;
     pricing?: Record<string, unknown>;
     isDefault?: boolean;
@@ -75,12 +85,23 @@ export class ProviderConfigRepository {
       }
     }
 
+    const retryOptions: RetryOptions | null =
+      data.retry !== undefined ? { maxRetries: data.retry, baseBackoffMs: 1000, maxBackoffMs: 30000 } : null;
+
     const config: ProviderJsonConfig = {
       id,
       provider: data.provider,
       name: data.name,
       apiKey: data.apiKey ?? null,
       baseUrl: data.baseUrl ?? null,
+      defaultModel: data.defaultModel ?? null,
+      contextLimit: data.contextLimit ?? null,
+      capabilities: data.capabilities ?? null,
+      headers: data.headers ?? null,
+      timeoutMs: data.timeoutMs ?? null,
+      retry: retryOptions,
+      authStyle: data.authStyle ?? null,
+      nativeChatUrl: data.nativeChatUrl ?? null,
       configs: data.configs ?? {},
       pricing: data.pricing ?? {},
       isActive: true,
@@ -98,6 +119,14 @@ export class ProviderConfigRepository {
     name: string;
     apiKey?: string;
     baseUrl?: string;
+    defaultModel?: string;
+    contextLimit?: number;
+    capabilities?: ModelCapabilities;
+    headers?: Record<string, string>;
+    timeoutMs?: number;
+    retry?: number;
+    authStyle?: 'bearer' | 'query' | 'header-x-goog' | 'header-x-api-key';
+    nativeChatUrl?: string;
     configs?: Record<string, unknown>;
     pricing?: Record<string, unknown>;
     isActive?: boolean;
@@ -108,6 +137,14 @@ export class ProviderConfigRepository {
         name: data.name,
         apiKey: data.apiKey,
         baseUrl: data.baseUrl,
+        defaultModel: data.defaultModel,
+        contextLimit: data.contextLimit,
+        capabilities: data.capabilities,
+        headers: data.headers,
+        timeoutMs: data.timeoutMs,
+        retry: data.retry,
+        authStyle: data.authStyle,
+        nativeChatUrl: data.nativeChatUrl,
         configs: data.configs,
         pricing: data.pricing,
         isActive: data.isActive,
@@ -118,6 +155,14 @@ export class ProviderConfigRepository {
       name: data.name,
       apiKey: data.apiKey,
       baseUrl: data.baseUrl,
+      defaultModel: data.defaultModel,
+      contextLimit: data.contextLimit,
+      capabilities: data.capabilities,
+      headers: data.headers,
+      timeoutMs: data.timeoutMs,
+      retry: data.retry,
+      authStyle: data.authStyle,
+      nativeChatUrl: data.nativeChatUrl,
       configs: data.configs,
       pricing: data.pricing,
     });
@@ -127,6 +172,14 @@ export class ProviderConfigRepository {
     name?: string;
     apiKey?: string;
     baseUrl?: string;
+    defaultModel?: string;
+    contextLimit?: number;
+    capabilities?: ModelCapabilities;
+    headers?: Record<string, string>;
+    timeoutMs?: number;
+    retry?: number;
+    authStyle?: 'bearer' | 'query' | 'header-x-goog' | 'header-x-api-key';
+    nativeChatUrl?: string;
     configs?: Record<string, unknown>;
     pricing?: Record<string, unknown>;
     isActive?: boolean;
@@ -138,6 +191,16 @@ export class ProviderConfigRepository {
     if (data.name !== undefined) updateData.name = data.name;
     if (data.apiKey !== undefined) updateData.apiKey = data.apiKey;
     if (data.baseUrl !== undefined) updateData.baseUrl = data.baseUrl;
+    if (data.defaultModel !== undefined) updateData.defaultModel = data.defaultModel;
+    if (data.contextLimit !== undefined) updateData.contextLimit = data.contextLimit;
+    if (data.capabilities !== undefined) updateData.capabilities = data.capabilities;
+    if (data.headers !== undefined) updateData.headers = data.headers;
+    if (data.timeoutMs !== undefined) updateData.timeoutMs = data.timeoutMs;
+    if (data.retry !== undefined) {
+      updateData.retry = { maxRetries: data.retry, baseBackoffMs: 1000, maxBackoffMs: 30000 };
+    }
+    if (data.authStyle !== undefined) updateData.authStyle = data.authStyle;
+    if (data.nativeChatUrl !== undefined) updateData.nativeChatUrl = data.nativeChatUrl;
     if (data.configs !== undefined) updateData.configs = data.configs;
     if (data.pricing !== undefined) updateData.pricing = data.pricing;
     if (data.isActive !== undefined) updateData.isActive = data.isActive;

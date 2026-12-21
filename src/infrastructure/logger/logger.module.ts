@@ -17,7 +17,7 @@ import { APP_INTERCEPTOR } from '@nestjs/core';
         const logFile = path.join(process.cwd(), 'logs', `app-${today}.log`);
         return {
           pinoHttp: {
-            level: configService.get<string>('app.logLevel') ?? 'info',
+            level: configService.get<string>('app.logLevel') ?? 'warn',
             autoLogging: !!isProduction(),
             transport: !isProduction()
               ? {

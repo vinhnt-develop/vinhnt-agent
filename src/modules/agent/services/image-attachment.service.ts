@@ -1,5 +1,5 @@
 import { ValidationError } from '@vinhnt-sdk/schema';
-import type { ContentPart } from '@vinhnt-sdk/core';
+import type { MessageContentPart } from '@vinhnt-sdk/schema';
 
 export const MAX_IMAGES_PER_MESSAGE = 5;
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -115,7 +115,7 @@ function decodeImage(input: ImageAttachmentInput, index: number): DecodedImage {
 export function prepareUserContentParts(
   prompt: string,
   images: ImageAttachmentInput[] | undefined,
-): ContentPart[] | undefined {
+): MessageContentPart[] | undefined {
   if (!images || images.length === 0) return undefined;
   if (!Array.isArray(images)) {
     throw new ValidationError('images must be an array');
@@ -140,13 +140,14 @@ export function prepareUserContentParts(
 
   return [
     { type: 'text', text: prompt },
+    // The kernel accepts MessageContentPart (text | image), not the
+    // OpenAI-style `image_url` shape: passing the latter was silently
+    // mistyped as `any` and images never reached the provider correctly.
     ...decoded.map(
-      (image): ContentPart => ({
-        type: 'image_url',
-        image_url: {
-          url: `data:${image.mimeType};base64,${image.base64}`,
-          detail: 'auto',
-        },
+      (image): MessageContentPart => ({
+        type: 'image',
+        image: `data:${image.mimeType};base64,${image.base64}`,
+        mimeType: image.mimeType,
       }),
     ),
   ];

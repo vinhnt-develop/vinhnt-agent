@@ -27,15 +27,17 @@ export class WorkspaceController {
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Create workspace' })
   @ApiBody({ type: CreateWorkspaceDto })
-  @ApiDataResponse(null)
-  async create(@Body() dto: CreateWorkspaceDto): Promise<ApiResponse<null>> {
+  @ApiDataResponse(WorkspaceResponseDto)
+  async create(@Body() dto: CreateWorkspaceDto): Promise<ApiResponse<WorkspaceResponseDto>> {
     const userId = 'local-user';
-    await this.workspaceService.create({
+    // Return the created entity: the webui form treats `data: null` as a
+    // failure, so a null payload made a successful creation look broken.
+    const workspace = await this.workspaceService.create({
       name: dto.name,
       description: dto.description,
       ownerId: userId,
     });
-    return formatResponse.single(null, null, 'Workspace created successfully.');
+    return formatResponse.single(WorkspaceResponseDto, workspace, 'Workspace created successfully.');
   }
 
   @Get()
