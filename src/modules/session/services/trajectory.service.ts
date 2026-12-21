@@ -57,6 +57,24 @@ export interface SessionActivity {
   latestTodos: unknown[] | null;
 }
 
+/** One child run shown in the chat's sub-agent panel. */
+export interface SubAgentActivity {
+  id: string;
+  parentRunId: string | null;
+  agentId: string | null;
+  status: string;
+  model?: string;
+  provider?: string;
+  inputTokens: number;
+  outputTokens: number;
+  toolCallsCount: number;
+  startedAt?: string;
+  completedAt?: string;
+  errorMessage?: string;
+  subAgent?: Record<string, unknown>;
+  tools: Array<{ toolName: string; status: string; errorMessage?: string }>;
+}
+
 export interface TrajectoryStep {
   stepNumber: number;
   status: 'completed' | 'failed' | 'timeout';
@@ -414,6 +432,60 @@ export class TrajectoryService {
     }
 
     return { items: items.slice(-limit), latestTodos };
+  }
+
+  /**
+   * Compact sub-agent activity for the chat panel: every child run of the
+   * session plus the tools it executed. Deliberately does NOT load the full
+   * event log (the trajectory endpoint does that), so the chat can poll it
+   * while a run is live.
+   */
+  async getSubagents(sessionId: string): Promise<SubAgentActivity[]> {
+    const runs = this.agentRunRepository
+      .findBySessionId(sessionId)
+      .filter((r: any) => r.parentRunId);
+    if (runs.length === 0) return [];
+
+    const tools = this.toolExecutionRepository.findBySessionId(sessionId);
+    const byRun = new Map<string, Array<{ toolName: string; status: string; errorMessage?: string }>>();
+    for (const tool of tools as any[]) {
+      const list = byRun.get(tool.runId) ?? [];
+      list.push({
+        toolName: tool.toolName,
+        status: tool.status,
+        ...(tool.errorMessage ? { errorMessage: tool.errorMessage } : {}),
+      });
+      byRun.set(tool.runId, list);
+    }
+
+    return (runs as any[]).map((run) => {
+      let subAgent: Record<string, unknown> | undefined;
+      try {
+        const metadata =
+          typeof run.metadata === 'string' ? JSON.parse(run.metadata) : run.metadata;
+        if (metadata?.subAgent && typeof metadata.subAgent === 'object') {
+          subAgent = metadata.subAgent as Record<string, unknown>;
+        }
+      } catch {
+        // Malformed metadata must not hide the run.
+      }
+      return {
+        id: run.id,
+        parentRunId: run.parentRunId ?? null,
+        agentId: run.agentId ?? null,
+        status: run.status,
+        ...(run.model ? { model: run.model } : {}),
+        ...(run.provider ? { provider: run.provider } : {}),
+        inputTokens: run.inputTokens ?? 0,
+        outputTokens: run.outputTokens ?? 0,
+        toolCallsCount: run.toolCallsCount ?? 0,
+        ...(run.startedAt ? { startedAt: run.startedAt } : {}),
+        ...(run.completedAt ? { completedAt: run.completedAt } : {}),
+        ...(run.errorMessage ? { errorMessage: run.errorMessage } : {}),
+        ...(subAgent ? { subAgent } : {}),
+        tools: byRun.get(run.id) ?? [],
+      };
+    });
   }
 
   private getAllMessages(sessionId: string): any[] {
