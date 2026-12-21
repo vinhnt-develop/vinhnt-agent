@@ -1,12 +1,8 @@
-import {
-  Module,
-  ValidationError,
-  ValidationPipe,
-} from '@nestjs/common';
+import { Module, ValidationError } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { LoggingInterceptor, TransformInterceptor } from './interceptors';
-import { ValidationException } from '@/common/pipes';
+import { StrictBooleanPipe, ValidationException } from '@/common/pipes';
 import { CatchEverythingFilter } from '@/common/filters';
 import { ConfigService } from '@nestjs/config';
 
@@ -30,7 +26,7 @@ import { ConfigService } from '@nestjs/config';
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     {
       provide: APP_PIPE,
-      useValue: new ValidationPipe({
+      useValue: new StrictBooleanPipe({
         whitelist: true,
         transform: true,
         transformOptions: { enableImplicitConversion: true },
