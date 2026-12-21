@@ -627,6 +627,20 @@ describe('P4.6 env-seeded defaults', () => {
     }
   });
 
+  it('keeps the current settings when a reload reads invalid JSON', () => {
+    const { svc, tmpDir } = makeRealService({});
+    try {
+      const before = svc.getSettings().temperature;
+      const file = path.join(tmpDir, 'kernel-settings.json');
+      fs.writeFileSync(file, '{ invalid json', 'utf-8');
+      fs.utimesSync(file, new Date(), new Date(Date.now() + 5000));
+      (svc as unknown as { lastMtimeCheckMs: number }).lastMtimeCheckMs = 0;
+      expect(svc.getSettings().temperature).toBe(before);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
   it('validates ALL 40 fields: every wrong-typed saved value falls back to its default', () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-settings-all-invalid-'));
     const invalidFor = (value: unknown): unknown => {

@@ -239,7 +239,7 @@ export class AgentSettingsService {
     this.loadSettings();
   }
 
-  private loadSettings(): void {
+  private loadSettings(keepOnError = false): void {
     try {
       if (fs.existsSync(this.settingsPath)) {
         const data = fs.readFileSync(this.settingsPath, 'utf-8');
@@ -259,6 +259,17 @@ export class AgentSettingsService {
         this.saveSettings();
       }
     } catch (error) {
+      if (keepOnError) {
+        // A corrupt/partially-written file during a live reload must NOT wipe
+        // the running configuration (and repeatedly re-seed the store).
+        this.logger.warn('Failed to reload kernel settings; keeping current values', error);
+        try {
+          this.lastLoadedMtimeMs = fs.statSync(this.settingsPath).mtimeMs;
+        } catch {
+          // File vanished: keep the in-memory settings.
+        }
+        return;
+      }
       this.logger.warn('Failed to load kernel settings, using defaults', error);
       this.settings = { ...this.defaults };
       this.syncStore();
@@ -571,7 +582,7 @@ export class AgentSettingsService {
       const mtime = fs.statSync(this.settingsPath).mtimeMs;
       if (mtime <= this.lastLoadedMtimeMs) return;
       this.logger.log(`kernel-settings.json changed on disk (mtime ${mtime}) — reloading`);
-      this.loadSettings();
+      this.loadSettings(true);
     } catch (error) {
       this.logger.warn('Failed to check kernel settings mtime', error);
     }

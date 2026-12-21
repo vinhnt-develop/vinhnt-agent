@@ -11,7 +11,6 @@ import {
   createWorkspaceSource,
   createInstructionsSource,
   createAgentSource,
-  createToolContextSource,
   createCustomSource,
   InMemoryModelRegistry,
   // P7.1: unified ContextBudget — derive full budget from settings, feed both
@@ -296,14 +295,14 @@ export class AgentService implements OnModuleInit {
  * Snapshot setting ?? l?c ?? l?u v?o agent_runs.metadata m?i run.
  * systemPrompt/blocklist ch? l?u ?? d?i, kh?ng l?u n?i dung.
  */
-private settingsForRunLog(settings?: Partial<KernelSettings>): Record<string, unknown> {
+private settingsForRunLog(settings?: Partial<KernelSettings>, permissionModeOverride?: PermissionMode): Record<string, unknown> {
   const s = settings ?? this.settingsService.getSettings();
   return {
     temperature: s.temperature, topP: s.topP, maxTokens: s.maxTokens,
     maxSteps: s.maxSteps, thinkingBudget: s.thinkingBudget,
     stepTimeout: s.stepTimeout, contextLimit: s.contextLimit,
     maxContextTokens: s.maxContextTokens, compactionThreshold: s.compactionThreshold,
-    permissionMode: s.permissionMode, sandboxMode: s.sandboxMode,
+    permissionMode: this.resolvePermissionMode(settings, permissionModeOverride), sandboxMode: s.sandboxMode,
     historyLimit: s.historyLimit, toolChoice: s.toolChoice,
     parallelToolCalls: s.parallelToolCalls,
     maxToolCallsPerStep: s.maxToolCallsPerStep,
@@ -623,11 +622,8 @@ private getSettingsHash(settings?: Partial<KernelSettings>): string {
       // with the run-loop's window×ratio).
       const requestedContext = settings?.maxContextTokens;
       const modelContext = effectiveProvider.contextLimit ?? 0;
-      const budgetWindow = requestedContext && requestedContext > 0
-        ? requestedContext
-        : modelContext > 0
-          ? Math.min(modelContext, 400_000)
-          : undefined;
+      const rawWindow = requestedContext && requestedContext > 0 ? requestedContext : modelContext;
+      const budgetWindow = rawWindow > 0 ? Math.min(rawWindow, 400_000) : undefined;
       const contextBudget = deriveContextBudget({
         ...(budgetWindow !== undefined ? { maxContextTokens: budgetWindow } : {}),
         compactionThreshold:
@@ -826,14 +822,9 @@ private getSettingsHash(settings?: Partial<KernelSettings>): string {
             registry.register(createSystemPromptSource(() => modelId));
           }
 
-          // Priority 5: Tool index — names only (descriptions/schemas ride tools[] API)
-          registry.register(createToolContextSource(() =>
-            allTools.map((t: any) => ({
-              name: t.name ?? t.id,
-              id: t.id,
-              risk: t.risk,
-            })),
-          ));
+          // Tool index intentionally omitted: it listed tools hidden by the
+          // per-run selection/permission mode, so the model called tools it
+          // could not execute. The tools[] API is the authoritative list.
 
           // Priority 10: Project instructions (reads AGENTS.md)
           registry.register(createInstructionsSource(workspaceRoot));
@@ -1068,7 +1059,7 @@ private getSettingsHash(settings?: Partial<KernelSettings>): string {
       model,
       provider,
       triggerType: 'http',
-      metadata: { config: this.settingsForRunLog(settings) },
+      metadata: { config: this.settingsForRunLog(settings, input.permissionMode) },
       // Persist the trace lineage: the column existed but was always null
       // because the caller never passed it.
       ...(ctx.traceId !== undefined ? { traceId: ctx.traceId } : {}),
@@ -1312,7 +1303,7 @@ private getSettingsHash(settings?: Partial<KernelSettings>): string {
         model,
         provider,
         triggerType: 'websocket',
-        metadata: { config: this.settingsForRunLog(settings) },
+        metadata: { config: this.settingsForRunLog(settings, input.permissionMode) },
         ...(ctx.traceId !== undefined ? { traceId: ctx.traceId } : {}),
       });
 
