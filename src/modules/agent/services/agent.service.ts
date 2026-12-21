@@ -621,10 +621,15 @@ private getSettingsHash(settings?: Partial<KernelSettings>): string {
       // (normalized + frozen by kernel) and the compressor (tokenBudget =
       // maxContextTokens × compactionThreshold, aligning its internal trigger
       // with the run-loop's window×ratio).
+      const requestedContext = settings?.maxContextTokens;
+      const modelContext = effectiveProvider.contextLimit ?? 0;
+      const budgetWindow = requestedContext && requestedContext > 0
+        ? requestedContext
+        : modelContext > 0
+          ? Math.min(modelContext, 400_000)
+          : undefined;
       const contextBudget = deriveContextBudget({
-        ...(settings?.maxContextTokens && settings.maxContextTokens > 0
-          ? { maxContextTokens: settings.maxContextTokens }
-          : {}),
+        ...(budgetWindow !== undefined ? { maxContextTokens: budgetWindow } : {}),
         compactionThreshold:
           settings?.compactionThreshold ?? this.settingsService.getSettings().compactionThreshold,
       });

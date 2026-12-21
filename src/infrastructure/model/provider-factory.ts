@@ -305,8 +305,10 @@ export class ProviderFactory {
     }
 
     let resolvedConfig = requestedConfig;
+    let discovered: readonly DiscoveredModel[] | undefined;
     if (!resolvedConfig.defaultModel) {
       const models = await this.discoverModels(resolvedConfig);
+      discovered = models;
       if (models.length > 0) {
         resolvedConfig = { ...resolvedConfig, defaultModel: models[0].id };
         this.logger.debug(`Auto-selected default model: ${models[0].id}`);
@@ -317,6 +319,21 @@ export class ProviderFactory {
         throw new Error(
           `No default model configured for provider "${config.provider}" (baseUrl=${config.baseUrl}) and model discovery returned no models. Set defaultModel in Settings → Providers.`,
         );
+      }
+    }
+
+    // Fill the context window from the model catalog when the caller did not
+    // set it: the SDK otherwise assumes 128k even for a 1M-context model.
+    if (resolvedConfig.contextLimit === undefined) {
+      try {
+        const catalog = discovered ?? (await this.discoverModels(resolvedConfig));
+        discovered = catalog;
+        const match = catalog.find((m) => m.id === resolvedConfig.defaultModel);
+        if (match?.contextWindow) {
+          resolvedConfig = { ...resolvedConfig, contextLimit: match.contextWindow };
+        }
+      } catch {
+        // Catalog unavailable: keep the SDK default.
       }
     }
 

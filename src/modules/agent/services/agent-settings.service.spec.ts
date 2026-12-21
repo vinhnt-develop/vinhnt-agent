@@ -65,7 +65,7 @@ describe('P0\'-8b normalizeThreshold', () => {
   it('rejects non-positive values → default', () => {
     const svc = makeService();
     const out = svc.updateSettings({ compactionThreshold: 0 });
-    expect(out.compactionThreshold).toBe(0.75);
+    expect(out.compactionThreshold).toBe(0.8);
   });
 
   it('getSettings also normalizes loaded value', () => {
@@ -508,7 +508,7 @@ describe('P4.6 env-seeded defaults', () => {
       expect(settings.temperature).toBe(0.2);
       expect(settings.topP).toBe(0.9);
       // Non-seeded fields keep their literal defaults.
-      expect(settings.maxSteps).toBe(30);
+      expect(settings.maxSteps).toBe(100);
       expect(settings.thinkingBudget).toBe(1024);
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -537,7 +537,7 @@ describe('P4.6 env-seeded defaults', () => {
       const settings = svc.getSettings();
       expect(settings.temperature).toBe(0.7);
       expect(settings.topP).toBe(1.0);
-      expect(settings.maxTokens).toBe(4096);
+      expect(settings.maxTokens).toBe(32768);
       expect(settings.stepTimeout).toBe(120000);
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -599,14 +599,14 @@ describe('P4.6 env-seeded defaults', () => {
         new KernelSettingsStore(),
       );
       const s = svc.getSettings();
-      expect(s.maxSteps).toBe(30);
+      expect(s.maxSteps).toBe(100);
       expect(s.stepTimeout).toBe(120000);
       expect(s.temperature).toBe(0.7);
       expect(s.parallelToolCalls).toBe(true);
       expect(s.toolChoice).toBe('auto');
       expect(s.sandboxMode).toBe('process');
       expect(s.failoverModels).toEqual(['a']);
-      expect(s.maxContextTokens).toBe(128000);
+      expect(s.maxContextTokens).toBe(0);
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }

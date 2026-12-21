@@ -52,7 +52,8 @@ export interface KernelSettings {
   /** Model context window override in tokens; 0 = provider/SDK default (P4.4). */
   contextLimit: number;
   /** P7.1: unified ContextBudget — max context tokens the kernel budgets for
-   *  (seeds `ContextBudget.maxContextTokens`; 0 = disabled → SDK default 128_000). */
+   *  (seeds `ContextBudget.maxContextTokens`; 0 = derive from the model window,
+   *  capped at 400k, falling back to the SDK default 128_000). */
   maxContextTokens: number;
 
   // Tool Behavior
@@ -134,17 +135,17 @@ export interface KernelSettings {
 export const DEFAULT_SETTINGS: KernelSettings = {
   temperature: 0.7,
   topP: 1.0,
-  maxTokens: 4096,
+  maxTokens: 32768,
   frequencyPenalty: 0,
   presencePenalty: 0,
-  maxSteps: 30,
+  maxSteps: 100,
   thinkingBudget: 1024,
   stepTimeout: 120000,
   contextLimit: 0,
-  maxContextTokens: 128_000,
+  maxContextTokens: 0,
   toolChoice: 'auto',
   parallelToolCalls: true,
-  maxToolCallsPerStep: 10,
+  maxToolCallsPerStep: 20,
   maxConcurrentToolCalls: 5,
   permissionMode: 'ask',
   autoApproval: true,
@@ -158,7 +159,7 @@ export const DEFAULT_SETTINGS: KernelSettings = {
   permissionRiskDefaults: {},
   selfCorrectOnFailure: true,
   maxSelfCorrectAttempts: 1,
-  compactionThreshold: 0.75,
+  compactionThreshold: 0.8,
   doomLoopThreshold: 3,
   maxSubAgentDepth: 3,
   historyLimit: 0,
