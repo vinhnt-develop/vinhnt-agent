@@ -3,7 +3,7 @@ import { AgentRunRepository } from '@/modules/agent/repositories/agent-run.repos
 import { ToolExecutionRepository } from '@/modules/agent/repositories/tool-execution.repository';
 import { Inject } from '@nestjs/common';
 import { DATABASE_CONNECTION, type DatabaseConnection } from '@/infrastructure/database';
-import { runEvents } from '@/modules/agent/schemas/agent.schema';
+import { hitlRequests, runEvents } from '@/modules/agent/schemas/agent.schema';
 import { messages } from '@/modules/session/schemas/session.schema';
 import { eq, sql } from 'drizzle-orm';
 import { SessionRepository } from '../repositories/session.repository';
@@ -72,6 +72,8 @@ export interface SubAgentActivity {
   completedAt?: string;
   errorMessage?: string;
   subAgent?: Record<string, unknown>;
+  /** Pending approvals/questions for this child run ("Đang chờ bạn"). */
+  pendingHitl: number;
   tools: Array<{ toolName: string; status: string; errorMessage?: string }>;
 }
 
@@ -446,6 +448,22 @@ export class TrajectoryService {
       .filter((r: any) => r.parentRunId);
     if (runs.length === 0) return [];
 
+    const runIds = (runs as any[]).map((r) => r.id);
+    const pendingByRun = new Map<string, number>();
+    if (runIds.length > 0) {
+      const pending = this.db
+        .select({ runId: hitlRequests.runId })
+        .from(hitlRequests)
+        .where(
+          sql`${hitlRequests.runId} IN ${runIds} AND ${hitlRequests.status} = 'pending'`,
+        )
+        .all() as Array<{ runId: string | null }>;
+      for (const row of pending) {
+        if (!row.runId) continue;
+        pendingByRun.set(row.runId, (pendingByRun.get(row.runId) ?? 0) + 1);
+      }
+    }
+
     const tools = this.toolExecutionRepository.findBySessionId(sessionId);
     const byRun = new Map<string, Array<{ toolName: string; status: string; errorMessage?: string }>>();
     for (const tool of tools as any[]) {
@@ -483,6 +501,7 @@ export class TrajectoryService {
         ...(run.completedAt ? { completedAt: run.completedAt } : {}),
         ...(run.errorMessage ? { errorMessage: run.errorMessage } : {}),
         ...(subAgent ? { subAgent } : {}),
+        pendingHitl: pendingByRun.get(run.id) ?? 0,
         tools: byRun.get(run.id) ?? [],
       };
     });
