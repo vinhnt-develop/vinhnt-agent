@@ -22,6 +22,7 @@ import {
   ApiOperation,
   ApiBody,
   ApiConsumes,
+  ApiQuery,
   ApiExtraModels,
 } from '@nestjs/swagger';
 import { ApiDataResponse } from '@/common/decorators';
@@ -366,12 +367,28 @@ export class AgentController {
 
   @Post('runs/:runId/undo')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Undo file changes made by a run' })
-  async undoRun(@Param('runId') runId: string): Promise<ApiResponse<{
+  @ApiOperation({
+    summary:
+      'Undo file changes made by a run (optionally only path/toolCallId/step)',
+  })
+  @ApiQuery({ name: 'path', required: false, type: 'string' })
+  @ApiQuery({ name: 'toolCallId', required: false, type: 'string' })
+  @ApiQuery({ name: 'step', required: false, type: 'number' })
+  async undoRun(
+    @Param('runId') runId: string,
+    @Query('path') path?: string,
+    @Query('toolCallId') toolCallId?: string,
+    @Query('step') step?: string,
+  ): Promise<ApiResponse<{
     restored: unknown[];
     skipped: unknown[];
   }>> {
-    const result = await this.agentService.undoRunFiles(runId);
+    const parsedStep = step !== undefined ? Number(step) : undefined;
+    const result = await this.agentService.undoRunFiles(runId, {
+      ...(path !== undefined ? { path } : {}),
+      ...(toolCallId !== undefined ? { toolCallId } : {}),
+      ...(parsedStep !== undefined && Number.isFinite(parsedStep) ? { step: parsedStep } : {}),
+    });
     if (result === null) {
       throw new NotFoundException('Run snapshots are no longer available');
     }

@@ -1461,10 +1461,16 @@ private getSettingsHash(settings?: Partial<KernelSettings>): string {
   /** Restore a run's captured file pre-images. Null when the kernel expired. */
   async undoRunFiles(
     runId: string,
+    filter: { path?: string; toolCallId?: string; step?: number } = {},
   ): Promise<{ restored: unknown[]; skipped: unknown[] } | null> {
     const kernel = this.activeKernels.get(runId) ?? this.runKernels?.get(runId);
     if (!kernel?.undoFileSnapshots) return null;
-    return kernel.undoFileSnapshots({ runId });
+    return kernel.undoFileSnapshots({
+      runId,
+      ...(filter.path !== undefined ? { path: filter.path } : {}),
+      ...(filter.toolCallId !== undefined ? { toolCallId: filter.toolCallId } : {}),
+      ...(filter.step !== undefined ? { step: filter.step } : {}),
+    });
   }
 
   /**
