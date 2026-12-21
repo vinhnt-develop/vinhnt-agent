@@ -226,6 +226,19 @@ export class SessionController {
     );
   }
 
+  @Get(':id/runs')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'List recent runs of a session' })
+  @ApiParam({ name: 'id', type: 'string' })
+  async getRuns(@Param('id') id: string) {
+    const data = await this.trajectoryService.getRuns(id);
+    return {
+      status: 'success',
+      message: 'Runs retrieved successfully.',
+      data,
+    };
+  }
+
   @Get(':id/subagents')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Get compact sub-agent activity for a session' })

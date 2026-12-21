@@ -1432,6 +1432,61 @@ private getSettingsHash(settings?: Partial<KernelSettings>): string {
   }
 
   /** File pre-images captured by a run, without exposing their contents. */
+  /**
+   * Pre-image vs current content for a run's file snapshots (Review tab).
+   * Null when the kernel that holds the pre-images in memory has expired.
+   */
+  async getRunSnapshotDiff(
+    runId: string,
+    filter: { toolCallId?: string; path?: string } = {},
+  ): Promise<Array<{
+    path: string;
+    existed: boolean;
+    undone: boolean;
+    toolCallId: string;
+    toolName: string;
+    step: number;
+    at: string;
+    preImage: string | null;
+    current: string | null;
+  }> | null> {
+    const kernel = this.activeKernels.get(runId) ?? this.runKernels?.get(runId);
+    if (!kernel?.getFileSnapshots) return null;
+    const { readFile } = await import('node:fs/promises');
+    const MAX_CHARS = 200_000;
+    const cap = (value: string | null): string | null =>
+      value !== null && value.length > MAX_CHARS
+        ? value.slice(0, MAX_CHARS) + '\n?[truncated]'
+        : value;
+    const snapshots = kernel.getFileSnapshots({
+      runId,
+      ...(filter.toolCallId !== undefined ? { toolCallId: filter.toolCallId } : {}),
+      ...(filter.path !== undefined ? { path: filter.path } : {}),
+    }) as Array<any>;
+
+    return Promise.all(
+      snapshots.map(async (snapshot) => {
+        let current: string | null = null;
+        try {
+          current = await readFile(snapshot.path, 'utf8');
+        } catch {
+          current = null;
+        }
+        return {
+          path: snapshot.path,
+          existed: snapshot.existed,
+          undone: snapshot.undone,
+          toolCallId: snapshot.toolCallId,
+          toolName: snapshot.toolName,
+          step: snapshot.step,
+          at: snapshot.at,
+          preImage: cap(typeof snapshot.content === 'string' ? snapshot.content : null),
+          current: cap(current),
+        };
+      }),
+    );
+  }
+
   getRunFileSnapshots(runId: string): Array<{
     path: string;
     existed: boolean;

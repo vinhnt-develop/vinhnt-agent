@@ -314,6 +314,23 @@ export class TrajectoryService {
     };
   }
 
+  /** Recent runs of a session (run picker for the Review tab). */
+  async getRuns(sessionId: string): Promise<Array<Record<string, unknown>>> {
+    return (this.agentRunRepository.findBySessionId(sessionId) as any[]).map((run) => ({
+      id: run.id,
+      parentRunId: run.parentRunId ?? null,
+      agentId: run.agentId ?? null,
+      status: run.status,
+      ...(run.model ? { model: run.model } : {}),
+      ...(run.provider ? { provider: run.provider } : {}),
+      ...(run.startedAt ? { startedAt: run.startedAt } : {}),
+      ...(run.completedAt ? { completedAt: run.completedAt } : {}),
+      toolCallsCount: run.toolCallsCount ?? 0,
+      inputTokens: run.inputTokens ?? 0,
+      outputTokens: run.outputTokens ?? 0,
+    }));
+  }
+
   /**
    * Persistent HITL/todo history for the chat UI: approvals, questions,
    * plans, elicitations and the latest todo snapshot, reconstructed from

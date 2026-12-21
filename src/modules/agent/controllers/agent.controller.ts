@@ -341,6 +341,24 @@ export class AgentController {
     };
   }
 
+  @Get('runs/:runId/snapshots/:toolCallId/diff')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Pre-image vs current content for one snapshot' })
+  async getSnapshotDiff(
+    @Param('runId') runId: string,
+    @Param('toolCallId') toolCallId: string,
+  ): Promise<ApiResponse<unknown[]>> {
+    const data = await this.agentService.getRunSnapshotDiff(runId, { toolCallId });
+    if (data === null) {
+      throw new NotFoundException('Run snapshots are no longer available');
+    }
+    return {
+      status: 'success',
+      message: 'Snapshot diff retrieved.',
+      data,
+    };
+  }
+
   @Get('runs/:runId/snapshots')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'List file snapshots captured by a run' })
