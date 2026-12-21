@@ -5,8 +5,8 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  '@vinhnt-sdk/tools': 0.29.0
-  '@vinhnt-sdk/schema': 0.29.0
+  '@vinhnt-sdk/tools': 0.29.1
+  '@vinhnt-sdk/schema': 0.29.1
 
 importers:
 
@@ -37,56 +37,56 @@ importers:
         specifier: ^11.2.3
         version: 11.2.7(@nestjs/common@11.2.7(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@11.2.7)(@nestjs/platform-socket.io@11.2.7)(reflect-metadata@0.2.2)(rxjs@7.8.2)
       '@vinhnt-sdk/config':
-        specifier: ^0.29.0
-        version: 0.29.0
+        specifier: ^0.29.1
+        version: 0.29.1
       '@vinhnt-sdk/core':
-        specifier: ^0.29.0
-        version: 0.29.0
+        specifier: ^0.29.1
+        version: 0.29.1
       '@vinhnt-sdk/durable-state':
-        specifier: 0.29.0
-        version: 0.29.0(@vinhnt-sdk/session@0.29.0)
+        specifier: 0.29.1
+        version: 0.29.1(@vinhnt-sdk/session@0.29.1)
       '@vinhnt-sdk/event':
-        specifier: ^0.29.0
-        version: 0.29.0
+        specifier: ^0.29.1
+        version: 0.29.1
       '@vinhnt-sdk/guard':
-        specifier: ^0.29.0
-        version: 0.29.0
+        specifier: ^0.29.1
+        version: 0.29.1
       '@vinhnt-sdk/knowledge':
-        specifier: ^0.29.0
-        version: 0.29.0(@vinhnt-sdk/tools@0.29.0)
+        specifier: ^0.29.1
+        version: 0.29.1(@vinhnt-sdk/tools@0.29.1)
       '@vinhnt-sdk/llm':
-        specifier: ^0.29.0
-        version: 0.29.0
+        specifier: ^0.29.1
+        version: 0.29.1
       '@vinhnt-sdk/lsp':
-        specifier: ^0.29.0
-        version: 0.29.0
+        specifier: ^0.29.1
+        version: 0.29.1
       '@vinhnt-sdk/mcp':
-        specifier: ^0.29.0
-        version: 0.29.0
+        specifier: ^0.29.1
+        version: 0.29.1
       '@vinhnt-sdk/permission':
-        specifier: ^0.29.0
-        version: 0.29.0
+        specifier: ^0.29.1
+        version: 0.29.1
       '@vinhnt-sdk/provider-openai-compatible':
-        specifier: ^0.29.0
-        version: 0.29.0
+        specifier: ^0.29.1
+        version: 0.29.1
       '@vinhnt-sdk/sandbox':
-        specifier: ^0.29.0
-        version: 0.29.0
+        specifier: ^0.29.1
+        version: 0.29.1
       '@vinhnt-sdk/schema':
-        specifier: 0.29.0
-        version: 0.29.0
+        specifier: 0.29.1
+        version: 0.29.1
       '@vinhnt-sdk/session':
-        specifier: ^0.29.0
-        version: 0.29.0
+        specifier: ^0.29.1
+        version: 0.29.1
       '@vinhnt-sdk/step-executor':
-        specifier: ^0.29.0
-        version: 0.29.0
+        specifier: ^0.29.1
+        version: 0.29.1
       '@vinhnt-sdk/tools':
-        specifier: 0.29.0
-        version: 0.29.0
+        specifier: 0.29.1
+        version: 0.29.1
       '@vinhnt-sdk/trace':
-        specifier: ^0.29.0
-        version: 0.29.0
+        specifier: ^0.29.1
+        version: 0.29.1
       better-sqlite3:
         specifier: ^13.0.3
         version: 13.0.3
@@ -1813,79 +1813,79 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@vinhnt-sdk/config@0.29.0':
-    resolution: {integrity: sha512-/4cLJ75lSCZlULXfUZ6M97eB5L+FHTsZ7Z8sWKfrXhWXq2eYyDE0Y0iOYDcQZrviZQwO4hqTd05H8cU3EtFx9A==}
+  '@vinhnt-sdk/config@0.29.1':
+    resolution: {integrity: sha512-rYf6gHA6SBCGyO2PiN4YDe9XE/5E6Egl1MtDPABdgqUET9fT8ddkgk5lopCUFpb0V8Dxmgw1AAnOdZXc961Fwg==}
     engines: {node: '>=20'}
 
-  '@vinhnt-sdk/core@0.29.0':
-    resolution: {integrity: sha512-TthDSPWa/N2OGJDmZW2Uk3yZfTMV2IQUFCsJ8/6n4jBFf4fAFThUNl1H46rHPTQ8rQDo2wc1oWCSyk65G8vjlA==}
+  '@vinhnt-sdk/core@0.29.1':
+    resolution: {integrity: sha512-I1kfK7KrQkAyuA5e/MNGbiBbnOmZDHIrnhC/9ogo4Aj9lZulYK/5I4O1V+Kp8IA/FnVkaw6Y2xM/hjk282aaWA==}
     engines: {node: '>=20'}
 
-  '@vinhnt-sdk/durable-state@0.29.0':
-    resolution: {integrity: sha512-A01k5+vcX2TTS3VtwVxszE0AyWj57SOiAhXLaUkBPZ46+7Oty/yOm1KrXQMNxw59hwEblOu7zWlOd3CtB9T2jg==}
+  '@vinhnt-sdk/durable-state@0.29.1':
+    resolution: {integrity: sha512-vZnT44Zs4LK+iuRCfhx7+PiMklj5Plg2ZYgPiRZ3PedrAI6thjLD2GPuN9TSqL2J51ZBLkzYkYy6ZLL7bMnn7w==}
     engines: {node: '>=20.0.0'}
     peerDependencies:
-      '@vinhnt-sdk/session': ^0.29.0
+      '@vinhnt-sdk/session': ^0.29.1
 
-  '@vinhnt-sdk/event@0.29.0':
-    resolution: {integrity: sha512-gHySWCd52wc5KBHRapXly2WNa8fdMk+eTi3LG1feSYRYSdrn42+jl9560W2azTD5wwFS+RDtIVQ17+vyxMikpQ==}
+  '@vinhnt-sdk/event@0.29.1':
+    resolution: {integrity: sha512-6mnS/yXz7oGdD30ulELqQ05G8AujPSFjaVRWCjtoV4NouqT/0V+pPTJGnekhGc5Pen6heu2XqCr+BoAl5dtdCw==}
     engines: {node: '>=20'}
 
-  '@vinhnt-sdk/guard@0.29.0':
-    resolution: {integrity: sha512-EOt9ieKPniHN4MkNeghvX1gTo+PJRLBobEmWNP73687RRP2K/W5HCpqiKzP1gZKhuG4kgpWnCDDqevLbLS+deQ==}
+  '@vinhnt-sdk/guard@0.29.1':
+    resolution: {integrity: sha512-c+gARBwfgzwg8beklDSBJayWl0s1gJc7TgtjMSBrtBCQm3ZK9ENlhJnx31G4BPbCtinWWD14iL0aXJuyI+OMZw==}
     engines: {node: '>=20'}
 
-  '@vinhnt-sdk/knowledge@0.29.0':
-    resolution: {integrity: sha512-CdGbjITlrIgGtuZt09h/40u1qxeJQ/ovIjcO+vKe7bJivtwAWsy23K1S4LCvIPaGtLlHjFxKklyxTmfd2z+oZQ==}
+  '@vinhnt-sdk/knowledge@0.29.1':
+    resolution: {integrity: sha512-irJWe/RfGBeLHeS1q43qBmlKsSk9oG4o/CzSgzYPVWB7Rdbwms3OgOH6nPuj5uL7s1PwTuaWObkXEKWuHmMyvw==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@vinhnt-sdk/tools': 0.29.0
+      '@vinhnt-sdk/tools': 0.29.1
     peerDependenciesMeta:
       '@vinhnt-sdk/tools':
         optional: true
 
-  '@vinhnt-sdk/llm@0.29.0':
-    resolution: {integrity: sha512-IdSx2JCnqiwUV1VBCeKO4lX3Z420hvuJF3lk2c616SgeEU1UudGAr+ebyNNy/OsF70md6eSmunZ+YU2NhY0OYw==}
+  '@vinhnt-sdk/llm@0.29.1':
+    resolution: {integrity: sha512-o5z/Q6PCW8cFuh0ksSZsODFQDfO52m/YPkr9rSUardZg7njqJobPAOhITXG3SzdnhHoDwg6tJa53K0b1Kuxdaw==}
     engines: {node: '>=20'}
 
-  '@vinhnt-sdk/lsp@0.29.0':
-    resolution: {integrity: sha512-d4Q0UOw869hwB2O3JoHPRTDOI1Z7wmBJ5rbKDKj2oLwiivS5CAp8psmONYhYd5XNmVN+aHJgrenwXP7BELnVkA==}
+  '@vinhnt-sdk/lsp@0.29.1':
+    resolution: {integrity: sha512-cVdZGGXei87qj6lluK/DMpVDd5qpNW3XOhzVLsNWOZObENAlT/zusYJVuQ5NCjHOGcEpcJ3ef72vYH+NV7454A==}
     engines: {node: '>=20'}
 
-  '@vinhnt-sdk/mcp@0.29.0':
-    resolution: {integrity: sha512-EQ/mmvn59l8LRxVeKvfwy8KwXYMrd4MURJbQrZIwxCmHCk0zBV9A6iwJQYYISbLw1IiDdUAupkKuEe2cqDFrnw==}
+  '@vinhnt-sdk/mcp@0.29.1':
+    resolution: {integrity: sha512-RJZRg2CGYhEcY+MbG9bApFfcMPTfQfgeWMpFKId0J8RugD1u7in7TSkpb9Mno8u0ABmaqNRKHBXbjqqM7uzgOg==}
     engines: {node: '>=20'}
 
-  '@vinhnt-sdk/permission@0.29.0':
-    resolution: {integrity: sha512-QXjssH9vq5fosq8JtSwwQs6buefN2gs3gxJMrqijWOALNaYa2i9AOgEY9nQXNfOuSs2ioipkFtxwby0A+Ow21g==}
+  '@vinhnt-sdk/permission@0.29.1':
+    resolution: {integrity: sha512-3bGw1bNrdEne0KEUbGTt35WtrjqPT9E45NweYu7pH65gMbOMtUlHCTJu0OZQp221YoePbEErBP0cncN9C2UGzQ==}
     engines: {node: '>=20'}
 
-  '@vinhnt-sdk/provider-openai-compatible@0.29.0':
-    resolution: {integrity: sha512-9UCI00c0IabirJSS9B5zjGkE52GcVxpJSU1H5k9VDXuMP5HQ6ur0g/zdVlNZUh2z72f+8tAZUe7xWS5PeEUALg==}
+  '@vinhnt-sdk/provider-openai-compatible@0.29.1':
+    resolution: {integrity: sha512-0Xms3ec5hlmzg1L+4py2eavbo+EfA59qJuq/YfA34aD3QRO23182yD35xwxZ1uiAvgaxVlBvX/2OpVL+EhSXKQ==}
     engines: {node: '>=20'}
 
-  '@vinhnt-sdk/sandbox@0.29.0':
-    resolution: {integrity: sha512-ta8o9QScDVzwTHp7j+IbeixyrvV5nyQxM2nlesCMnW+EJbN5NdEJcMl+t/HiGGAyIKWQq7/iP69EeTGaBG0tjA==}
+  '@vinhnt-sdk/sandbox@0.29.1':
+    resolution: {integrity: sha512-t27qWe8JYHalPZ13YvcbW+FZY7uk97UzjrZis/KXfVaIy8jTy8trrSMX11WUIX8gF35s/mIohkzEgFV5urHlsg==}
     engines: {node: '>=20'}
 
-  '@vinhnt-sdk/schema@0.29.0':
-    resolution: {integrity: sha512-6fELndbdOF/vbZGiz2Qh3EBh7bvMl4iwVqa2KuzEBUntKwTQGFwPE/iE6AXKa+I37jnGeGylplBMjXfIACOZhA==}
+  '@vinhnt-sdk/schema@0.29.1':
+    resolution: {integrity: sha512-TZ+gtqZtUXsz5MzfK27ywayMut2cDzL55rF7Adqs6DKeaHg43LSdW/PLbb7BFLdE3bQ0r3kg3CvAbOdgw4f3Tw==}
     engines: {node: '>=20'}
 
-  '@vinhnt-sdk/session@0.29.0':
-    resolution: {integrity: sha512-uV9GHwEq85IbPLKkutO7VjZdorEYxPO7i7n5BgrVGzy1wo0GB9fzLUd74oG+qCqN6tztZWA8w/olC1yNIivx6A==}
+  '@vinhnt-sdk/session@0.29.1':
+    resolution: {integrity: sha512-aq6gXx4s/3RCjPkQBUvmuAMGgLqsecXp5GNno+RzDBbXLl4Lhj1hT5qNlzqp37bXg5qKRFm1r43gYpLC4+/IuQ==}
     engines: {node: '>=20'}
 
-  '@vinhnt-sdk/step-executor@0.29.0':
-    resolution: {integrity: sha512-TCd99Nvq6TBiD+La2RCeAHxI8u9SETq4ZAaW/B5lzCQU+4Y18tgAzoyR6pB2Tozq0dGwenyLPHRADc0Bim9UcQ==}
+  '@vinhnt-sdk/step-executor@0.29.1':
+    resolution: {integrity: sha512-gFA5207PMnDS3FkNJ/oHHsCL1KPlzfZ9bGpHAU0Zmuivlxtau0Tfa46Da2DAUdIIbJAtZeOITg/SqXvDlU2DmA==}
     engines: {node: '>=20'}
 
-  '@vinhnt-sdk/tools@0.29.0':
-    resolution: {integrity: sha512-uYvFdrQrh6Ae+LmB8fot9aqZMT4SFJymHmgCYiyuH6Waso5VfNflhrJrFpNrVQTw+XxJzsyozM1OWAi++3U1jQ==}
+  '@vinhnt-sdk/tools@0.29.1':
+    resolution: {integrity: sha512-esW87in3e0OcPMo1R34Wqds9qKlzQUdNIJvFvSf3PpJkHOex7lrzhxrMJdy5OSHDpwp8EN5s9ayRF7EfLRiqdw==}
     engines: {node: '>=20'}
 
-  '@vinhnt-sdk/trace@0.29.0':
-    resolution: {integrity: sha512-xBhB4UFwEdvJiQ6uLuC6e5XCZQE+9w+0J45RqmmTBU0bU/NH1mxIjbqjEz8DWi2Jr8jiRnTp9Hx01EQG2uxmNw==}
+  '@vinhnt-sdk/trace@0.29.1':
+    resolution: {integrity: sha512-HmVygm2DQmJtMUensGpdjuODcjQC7DOra5N3miZTL7cG/hF4RyEGNa+/W/2aegozAJAFsLrS6zhpdNn0ib2LXw==}
     engines: {node: '>=20'}
 
   '@webassemblyjs/ast@1.14.1':
@@ -5749,106 +5749,106 @@ snapshots:
   '@unrs/resolver-binding-win32-x64-msvc@1.12.2':
     optional: true
 
-  '@vinhnt-sdk/config@0.29.0':
+  '@vinhnt-sdk/config@0.29.1':
     dependencies:
-      '@vinhnt-sdk/schema': 0.29.0
+      '@vinhnt-sdk/schema': 0.29.1
 
-  '@vinhnt-sdk/core@0.29.0':
+  '@vinhnt-sdk/core@0.29.1':
     dependencies:
-      '@vinhnt-sdk/event': 0.29.0
-      '@vinhnt-sdk/guard': 0.29.0
-      '@vinhnt-sdk/knowledge': 0.29.0(@vinhnt-sdk/tools@0.29.0)
-      '@vinhnt-sdk/llm': 0.29.0
-      '@vinhnt-sdk/permission': 0.29.0
-      '@vinhnt-sdk/sandbox': 0.29.0
-      '@vinhnt-sdk/schema': 0.29.0
-      '@vinhnt-sdk/session': 0.29.0
-      '@vinhnt-sdk/step-executor': 0.29.0
-      '@vinhnt-sdk/tools': 0.29.0
-      '@vinhnt-sdk/trace': 0.29.0
+      '@vinhnt-sdk/event': 0.29.1
+      '@vinhnt-sdk/guard': 0.29.1
+      '@vinhnt-sdk/knowledge': 0.29.1(@vinhnt-sdk/tools@0.29.1)
+      '@vinhnt-sdk/llm': 0.29.1
+      '@vinhnt-sdk/permission': 0.29.1
+      '@vinhnt-sdk/sandbox': 0.29.1
+      '@vinhnt-sdk/schema': 0.29.1
+      '@vinhnt-sdk/session': 0.29.1
+      '@vinhnt-sdk/step-executor': 0.29.1
+      '@vinhnt-sdk/tools': 0.29.1
+      '@vinhnt-sdk/trace': 0.29.1
       zod: 4.6.7
 
-  '@vinhnt-sdk/durable-state@0.29.0(@vinhnt-sdk/session@0.29.0)':
+  '@vinhnt-sdk/durable-state@0.29.1(@vinhnt-sdk/session@0.29.1)':
     dependencies:
-      '@vinhnt-sdk/schema': 0.29.0
-      '@vinhnt-sdk/session': 0.29.0
+      '@vinhnt-sdk/schema': 0.29.1
+      '@vinhnt-sdk/session': 0.29.1
 
-  '@vinhnt-sdk/event@0.29.0':
+  '@vinhnt-sdk/event@0.29.1':
     dependencies:
-      '@vinhnt-sdk/schema': 0.29.0
+      '@vinhnt-sdk/schema': 0.29.1
       zod: 4.6.7
 
-  '@vinhnt-sdk/guard@0.29.0':
+  '@vinhnt-sdk/guard@0.29.1':
     dependencies:
-      '@vinhnt-sdk/schema': 0.29.0
+      '@vinhnt-sdk/schema': 0.29.1
 
-  '@vinhnt-sdk/knowledge@0.29.0(@vinhnt-sdk/tools@0.29.0)':
+  '@vinhnt-sdk/knowledge@0.29.1(@vinhnt-sdk/tools@0.29.1)':
     dependencies:
-      '@vinhnt-sdk/schema': 0.29.0
+      '@vinhnt-sdk/schema': 0.29.1
     optionalDependencies:
-      '@vinhnt-sdk/tools': 0.29.0
+      '@vinhnt-sdk/tools': 0.29.1
 
-  '@vinhnt-sdk/llm@0.29.0':
+  '@vinhnt-sdk/llm@0.29.1':
     dependencies:
-      '@vinhnt-sdk/config': 0.29.0
-      '@vinhnt-sdk/schema': 0.29.0
-      '@vinhnt-sdk/tools': 0.29.0
+      '@vinhnt-sdk/config': 0.29.1
+      '@vinhnt-sdk/schema': 0.29.1
+      '@vinhnt-sdk/tools': 0.29.1
 
-  '@vinhnt-sdk/lsp@0.29.0':
+  '@vinhnt-sdk/lsp@0.29.1':
     dependencies:
-      '@vinhnt-sdk/schema': 0.29.0
-      '@vinhnt-sdk/tools': 0.29.0
+      '@vinhnt-sdk/schema': 0.29.1
+      '@vinhnt-sdk/tools': 0.29.1
       zod: 4.6.7
 
-  '@vinhnt-sdk/mcp@0.29.0':
+  '@vinhnt-sdk/mcp@0.29.1':
     dependencies:
-      '@vinhnt-sdk/schema': 0.29.0
-      '@vinhnt-sdk/tools': 0.29.0
+      '@vinhnt-sdk/schema': 0.29.1
+      '@vinhnt-sdk/tools': 0.29.1
 
-  '@vinhnt-sdk/permission@0.29.0':
+  '@vinhnt-sdk/permission@0.29.1':
     dependencies:
-      '@vinhnt-sdk/schema': 0.29.0
+      '@vinhnt-sdk/schema': 0.29.1
 
-  '@vinhnt-sdk/provider-openai-compatible@0.29.0':
+  '@vinhnt-sdk/provider-openai-compatible@0.29.1':
     dependencies:
-      '@vinhnt-sdk/config': 0.29.0
-      '@vinhnt-sdk/guard': 0.29.0
-      '@vinhnt-sdk/schema': 0.29.0
+      '@vinhnt-sdk/config': 0.29.1
+      '@vinhnt-sdk/guard': 0.29.1
+      '@vinhnt-sdk/schema': 0.29.1
 
-  '@vinhnt-sdk/sandbox@0.29.0':
+  '@vinhnt-sdk/sandbox@0.29.1':
     dependencies:
-      '@vinhnt-sdk/guard': 0.29.0
-      '@vinhnt-sdk/schema': 0.29.0
+      '@vinhnt-sdk/guard': 0.29.1
+      '@vinhnt-sdk/schema': 0.29.1
 
-  '@vinhnt-sdk/schema@0.29.0':
+  '@vinhnt-sdk/schema@0.29.1':
     dependencies:
       zod: 4.6.7
 
-  '@vinhnt-sdk/session@0.29.0':
+  '@vinhnt-sdk/session@0.29.1':
     dependencies:
-      '@vinhnt-sdk/guard': 0.29.0
-      '@vinhnt-sdk/schema': 0.29.0
+      '@vinhnt-sdk/guard': 0.29.1
+      '@vinhnt-sdk/schema': 0.29.1
 
-  '@vinhnt-sdk/step-executor@0.29.0':
+  '@vinhnt-sdk/step-executor@0.29.1':
     dependencies:
-      '@vinhnt-sdk/event': 0.29.0
-      '@vinhnt-sdk/guard': 0.29.0
-      '@vinhnt-sdk/llm': 0.29.0
-      '@vinhnt-sdk/permission': 0.29.0
-      '@vinhnt-sdk/schema': 0.29.0
-      '@vinhnt-sdk/session': 0.29.0
-      '@vinhnt-sdk/tools': 0.29.0
+      '@vinhnt-sdk/event': 0.29.1
+      '@vinhnt-sdk/guard': 0.29.1
+      '@vinhnt-sdk/llm': 0.29.1
+      '@vinhnt-sdk/permission': 0.29.1
+      '@vinhnt-sdk/schema': 0.29.1
+      '@vinhnt-sdk/session': 0.29.1
+      '@vinhnt-sdk/tools': 0.29.1
 
-  '@vinhnt-sdk/tools@0.29.0':
+  '@vinhnt-sdk/tools@0.29.1':
     dependencies:
-      '@vinhnt-sdk/guard': 0.29.0
-      '@vinhnt-sdk/sandbox': 0.29.0
-      '@vinhnt-sdk/schema': 0.29.0
+      '@vinhnt-sdk/guard': 0.29.1
+      '@vinhnt-sdk/sandbox': 0.29.1
+      '@vinhnt-sdk/schema': 0.29.1
       zod: 4.6.7
 
-  '@vinhnt-sdk/trace@0.29.0':
+  '@vinhnt-sdk/trace@0.29.1':
     dependencies:
-      '@vinhnt-sdk/schema': 0.29.0
+      '@vinhnt-sdk/schema': 0.29.1
 
   '@webassemblyjs/ast@1.14.1':
     dependencies:

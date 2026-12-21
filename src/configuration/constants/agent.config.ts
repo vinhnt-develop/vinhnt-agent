@@ -17,16 +17,19 @@ function safeNumber(value: string | undefined, fallback: number): number {
 
 export const agentConfig = registerAs('agent', () => ({
   workspaceRoot: process.env.AGENT_WORKSPACE_ROOT || '.',
-  maxSteps: parseInt(process.env.AGENT_MAX_STEPS || '30', 10),
-  maxTokens: parseInt(process.env.AGENT_MAX_TOKENS || '4096', 10),
-  stepTimeout: parseInt(process.env.AGENT_STEP_TIMEOUT || '120000', 10),
-  doomLoopThreshold: parseInt(process.env.AGENT_DOOM_LOOP_THRESHOLD || '3', 10),
-  thinkingBudget: parseInt(process.env.AGENT_THINKING_BUDGET || '1024', 10),
+  // Only set a seed when the env var is EXPLICITLY present: hardcoded
+  // fallbacks here would silently override DEFAULT_SETTINGS on reset (they
+  // already drifted once: 30/4096/128000 vs 100/32768/model-aware).
+  maxSteps: process.env.AGENT_MAX_STEPS ? parseInt(process.env.AGENT_MAX_STEPS, 10) : undefined,
+  maxTokens: process.env.AGENT_MAX_TOKENS ? parseInt(process.env.AGENT_MAX_TOKENS, 10) : undefined,
+  stepTimeout: process.env.AGENT_STEP_TIMEOUT ? parseInt(process.env.AGENT_STEP_TIMEOUT, 10) : undefined,
+  doomLoopThreshold: process.env.AGENT_DOOM_LOOP_THRESHOLD ? parseInt(process.env.AGENT_DOOM_LOOP_THRESHOLD, 10) : undefined,
+  thinkingBudget: process.env.AGENT_THINKING_BUDGET ? parseInt(process.env.AGENT_THINKING_BUDGET, 10) : undefined,
   // P4.6: seed kernel-settings defaults (Settings UI overrides env; env
   // overrides the literal fallbacks below). Previously unregistered →
   // configService.get('agent.temperature') always returned the fallback.
-  temperature: safeNumber(process.env.AGENT_TEMPERATURE, 0.7),
-  topP: safeNumber(process.env.AGENT_TOP_P, 1.0),
+  temperature: process.env.AGENT_TEMPERATURE ? safeNumber(process.env.AGENT_TEMPERATURE, 0.7) : undefined,
+  topP: process.env.AGENT_TOP_P ? safeNumber(process.env.AGENT_TOP_P, 1.0) : undefined,
   // Kill switch: AGENT_AUTO_APPROVAL=false forces ask for every run regardless
   // of permissionMode. Otherwise the kernel setting permissionMode (default
   // "ask"; composer can override per run with "edit"/"full") decides.
@@ -49,6 +52,6 @@ export const agentConfig = registerAs('agent', () => ({
   ),
   // P6.4: OTLP/HTTP traces endpoint seed — '' = run-span export disabled.
   otlpEndpoint: process.env.AGENT_OTLP_ENDPOINT || '',
-  // P7.1: ContextBudget.maxContextTokens seed (0 = disabled → SDK default 128_000).
-  maxContextTokens: parseInt(process.env.AGENT_MAX_CONTEXT_TOKENS || '128000', 10),
+  // P7.1: ContextBudget.maxContextTokens seed (0 = model-aware).
+  maxContextTokens: process.env.AGENT_MAX_CONTEXT_TOKENS ? parseInt(process.env.AGENT_MAX_CONTEXT_TOKENS, 10) : undefined,
 }));
